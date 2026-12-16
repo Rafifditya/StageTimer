@@ -34,7 +34,7 @@
     "mac": {
       "target": [
         {
-          "target": "dmg",
+          "target": "dir",
           "arch": [
             "universal"
           ]
@@ -56,9 +56,6 @@
     },
     "portable": {
       "artifactName": "Stage-Timer-${version}-portable.exe"
-    },
-    "dmg": {
-      "artifactName": "Stage-Timer-${version}-mac.dmg"
     }
   }
 }

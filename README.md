@@ -5,15 +5,17 @@ Three ways to use it:
 
 | Version | File | Stream Deck control | Install |
 |---|---|---|---|
-| **Desktop app** (recommended) | `dist/Stage-Timer-1.0.0-mac.dmg` (Mac) · `dist/Stage-Timer-1.0.0-portable.exe` (Windows) | URLs (works while you use other apps) | none — double-click |
-| **Single HTML file** | `dist/Stage-Timer.html` | Hotkeys (timer window must have focus) | none — open in Chrome/Edge/Firefox |
+| **Desktop app** (recommended) | `Stage-Timer-macOS.zip` (Mac) · `Stage-Timer-Windows.exe` (Windows) | URLs (works while you use other apps) | none — double-click |
+| **Single HTML file** | `Stage-Timer.html` (in `Stage-Timer-Extras.zip`) | Hotkeys (timer window must have focus) | none — open in Chrome/Edge/Firefox |
 | Node server (dev) | `npm start` | URLs | Node.js |
 
 ## Desktop app
 
-- **Windows:** double-click `Stage-Timer-1.0.0-portable.exe`. If SmartScreen says "Windows protected your PC",
+Download from the [latest release](https://github.com/Rafifditya/StageTimer/releases/latest).
+
+- **Windows:** double-click `Stage-Timer-Windows.exe`. If SmartScreen says "Windows protected your PC",
   click *More info → Run anyway* (the app isn't code-signed).
-- **Mac:** open the `.dmg`, drag *Stage Timer* to Applications. First launch: right-click the app → *Open* → *Open*
+- **Mac:** double-click `Stage-Timer-macOS.zip` to unzip, drag *Stage Timer* to Applications. First launch: right-click the app → *Open* → *Open*
   (the app isn't notarized). If macOS says it is "damaged", run `xattr -cr "/Applications/Stage Timer.app"` once.
 
 The control window opens; if an extended monitor is connected the display goes fullscreen on it
@@ -43,8 +45,9 @@ Settings are kept in the browser between uses.
 npm install
 npm run app        # run the desktop app without packaging
 npm run html       # -> dist/Stage-Timer.html
-npm run dist:mac   # -> dist/Stage-Timer-1.0.0-mac.dmg (universal: Intel + Apple Silicon)
+npm run dist:mac   # -> dist/mac-universal/Stage Timer.app (Intel + Apple Silicon)
 npm run dist:win   # -> dist/Stage-Timer-1.0.0-portable.exe
+npm run release    # all of the above + release/Stage-Timer-macOS.zip, -Windows.exe, -Extras.zip
 ```
 
 ## Run as a Node server

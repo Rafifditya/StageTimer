@@ -1,29 +1,38 @@
 #!/bin/bash
-# Builds everything and makes release/Stage-Timer-Windows.zip and release/Stage-Timer-Mac.zip
+# Builds everything and puts the release downloads in release/:
+#   Stage-Timer-macOS.zip    Mac app (unzip, double-click)
+#   Stage-Timer-Windows.exe  Windows app (run directly)
+#   Stage-Timer-Extras.zip   START HERE guide, HTML version, Stream Deck icons
+# SKIP_BUILD=1 npm run release  -> only repackage what is already in dist/
 set -e
 cd "$(dirname "$0")/.."
 VERSION=$(node -p "require('./package.json').version")
 
-node tools/build-html.js
-npx electron-builder --mac
-npx electron-builder --win
+if [ -z "$SKIP_BUILD" ]; then
+  node tools/build-html.js
+  npx electron-builder --mac
+  npx electron-builder --win
+fi
 rm -f dist/builder-debug.yml
 
 cd release
-rm -rf Stage-Timer-Windows Stage-Timer-Mac Stage-Timer-Windows.zip Stage-Timer-Mac.zip
-for os in Windows Mac; do
-  d="Stage-Timer-$os"
-  mkdir -p "$d/Stream Deck icons"
-  cp "START HERE.txt" "$d/"
-  cp ../dist/Stage-Timer.html "$d/"
-  cp ../streamdeck-icons/*.png "$d/Stream Deck icons/"
-done
-cp "../dist/Stage-Timer-$VERSION-portable.exe" "Stage-Timer-Windows/Stage-Timer-portable.exe"
-cp "../dist/Stage-Timer-$VERSION-mac.dmg" "Stage-Timer-Mac/Stage-Timer-mac.dmg"
-perl -pi -e 's/\r?\n/\r\n/' "Stage-Timer-Windows/START HERE.txt"   # Windows line endings
-for os in Windows Mac; do
-  zip -r -X -q "Stage-Timer-$os.zip" "Stage-Timer-$os" -x "*.DS_Store"
-  unzip -tq "Stage-Timer-$os.zip"
-  rm -rf "Stage-Timer-$os"
-done
-ls -lh *.zip
+rm -rf Stage-Timer-*.zip Stage-Timer-*.exe Stage-Timer-Extras
+
+# Mac: ad-hoc sign (free, no Apple account) so Apple Silicon Macs don't call the download "damaged"
+codesign --force --deep --sign - "../dist/mac-universal/Stage Timer.app"
+# ditto keeps the app bundle's symlinks and permissions intact (plain zip breaks them)
+ditto -c -k --sequesterRsrc --keepParent "../dist/mac-universal/Stage Timer.app" Stage-Timer-macOS.zip
+
+# Windows: the portable exe as-is
+cp "../dist/Stage-Timer-$VERSION-portable.exe" Stage-Timer-Windows.exe
+
+# Extras
+mkdir -p "Stage-Timer-Extras/Stream Deck icons"
+cp "START HERE.txt" ../dist/Stage-Timer.html Stage-Timer-Extras/
+cp ../streamdeck-icons/*.png "Stage-Timer-Extras/Stream Deck icons/"
+perl -pi -e 's/\r?\n/\r\n/' "Stage-Timer-Extras/START HERE.txt"   # readable in Windows Notepad too
+zip -r -X -q Stage-Timer-Extras.zip Stage-Timer-Extras -x "*.DS_Store"
+rm -rf Stage-Timer-Extras
+
+for z in Stage-Timer-*.zip; do unzip -tq "$z"; done
+ls -lh Stage-Timer-*

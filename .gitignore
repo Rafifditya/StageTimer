@@ -5,3 +5,4 @@ dist/*
 release/*.zip
 .claude/
 .DS_Store
+release/*.exe

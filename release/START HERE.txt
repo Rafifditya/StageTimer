@@ -9,12 +9,12 @@
 
 1) OPEN THE APP
 
-   Windows:  double-click  "Stage-Timer-portable.exe"
+   Windows:  download  "Stage-Timer-Windows.exe"  and double-click it
              If you see "Windows protected your PC":
              click  More info  ->  Run anyway   (first time only)
 
-   Mac:      double-click  "Stage-Timer-mac.dmg"
-             drag "Stage Timer" into the Applications folder
+   Mac:      download  "Stage-Timer-macOS.zip"  and double-click it
+             to unzip, then drag "Stage Timer" into the Applications folder
              First time: right-click the app -> Open -> Open
              If macOS says it is "damaged", open Terminal and run:
                  xattr -cr "/Applications/Stage Timer.app"
@@ -87,12 +87,12 @@
 
 1) BUKA APLIKASI
 
-   Windows:  klik dua kali  "Stage-Timer-portable.exe"
+   Windows:  download  "Stage-Timer-Windows.exe"  lalu klik dua kali
              Kalau muncul "Windows protected your PC":
              klik  More info  ->  Run anyway   (cuma pertama kali)
 
-   Mac:      klik dua kali  "Stage-Timer-mac.dmg"
-             tarik "Stage Timer" ke folder Applications
+   Mac:      download  "Stage-Timer-macOS.zip"  lalu klik dua kali
+             untuk unzip, tarik "Stage Timer" ke folder Applications
              Pertama kali: klik kanan aplikasinya -> Open -> Open
              Kalau macOS bilang "damaged", buka Terminal lalu jalankan:
                  xattr -cr "/Applications/Stage Timer.app"
