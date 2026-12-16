@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timer — Display</title>
+<style>
+  :root {
+    --bg: #000;
+    --fg: #f5f5f2;
+    --warn: #ffb020;
+    --over: #ff3b30;
+    --dim: #6b6b6b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--fg); overflow: hidden; cursor: none; }
+  body {
+    font-family: "SF Pro Display", "Helvetica Neue", Inter, system-ui, sans-serif;
+    display: grid;
+    grid-template-rows: auto 1fr auto auto auto;
+    user-select: none;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 2.5vh 3vw 0; color: var(--dim);
+    font-size: 3.2vh; font-weight: 500; letter-spacing: .02em;
+    min-height: 6vh;
+  }
+  #clock { font-variant-numeric: tabular-nums; }
+  #bigclock {
+    text-align: center; padding: 0 4vw 2.5vh; color: var(--fg);
+    font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1;
+    display: none;
+  }
+  body.hasbigclock #bigclock { display: block; }
+  #bigclock .lbl { display: block; font-size: 2.4vh; letter-spacing: .25em; font-weight: 600; opacity: .5; margin-bottom: 1vh; }
+  #bigclock .t { font-size: 10vh; opacity: .85; }
+  main { display: grid; place-items: center; min-height: 0; }
+  #time {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    white-space: nowrap;
+    transition: color .3s;
+  }
+  body.warn #time { color: var(--warn); }
+  body.over #time { color: var(--over); }
+  body.paused #time { opacity: .55; }
+  #msg {
+    text-align: center; padding: 0 4vw 3vh;
+    font-size: 6vh; font-weight: 600; line-height: 1.15;
+    min-height: 0;
+  }
+  #msg:empty { display: none; }
+  #bar { height: 1.6vh; background: rgba(128,128,128,.18); }
+  #fill { height: 100%; width: 0; background: var(--fg); transition: background .3s; }
+  body.warn #fill { background: var(--warn); }
+  body.over #fill { background: var(--over); }
+
+  body.flash { animation: flash .5s steps(1) infinite; }
+  @keyframes flash { 50% { background: #fff; } }
+  body.flash #time { animation: flashText .5s steps(1) infinite; }
+  @keyframes flashText { 50% { color: #000; } }
+
+  #black { position: fixed; inset: 0; background: #000; display: none; z-index: 10; }
+  body.blackout #black { display: block; }
+
+  #status {
+    position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%);
+    background: #222; color: #ccc; padding: .6em 1em; border-radius: 6px;
+    font: 14px system-ui; display: none; z-index: 20;
+  }
+  body.offline #status { display: block; }
+
+  #hint {
+    position: fixed; top: 1em; left: 50%; transform: translateX(-50%);
+    color: #555; font: 13px system-ui; transition: opacity 1s; pointer-events: none;
+  }
+</style>
+</head>
+<body class="paused">
+  <header><span id="title"></span><span id="clock"></span></header>
+  <main><div id="time">--:--</div></main>
+  <div id="bigclock"><span class="lbl">CURRENT TIME</span><span class="t" id="bigclockTime"></span></div>
+  <div id="msg"></div>
+  <div id="bar"><div id="fill"></div></div>
+  <div id="black"></div>
+  <div id="status">Connection lost — retrying…</div>
+  <div id="hint">Press F (or double-click) for fullscreen</div>
+
+<script src="/timer.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const timeEl = $('time');
+  let lastText = '';
+
+  function fit() {
+    // largest font size that fits 94% of width and ~62% of height
+    const b = document.body.classList;
+    const W = innerWidth * 0.94, H = innerHeight * (0.62 - (b.contains('hasmsg') ? 0.12 : 0) - (b.contains('hasbigclock') ? 0.16 : 0));
+    timeEl.style.fontSize = '100px';
+    const w = timeEl.scrollWidth, h = timeEl.offsetHeight;
+    const size = Math.min(100 * W / w, 100 * H / h);
+    timeEl.style.fontSize = size + 'px';
+  }
+
+  function render() {
+    const s = Timer.state;
+    const b = document.body.classList;
+    b.toggle('offline', !Timer.connected);
+    if (s) {
+      const ms = Timer.remaining();
+      const text = Timer.fmt(ms, s.overtime);
+      if (text.length !== lastText.length) { timeEl.textContent = text; fit(); }
+      else if (text !== lastText) timeEl.textContent = text;
+      lastText = text;
+
+      const ph = Timer.phase(ms);
+      b.toggle('warn', ph === 'warn');
+      b.toggle('over', ph === 'over');
+      b.toggle('paused', !s.running);
+      b.toggle('flash', s.flashUntil > Timer.serverNow());
+      b.toggle('blackout', !!s.blackout);
+
+      const pct = s.durationMs > 0 ? Math.max(0, Math.min(1, ms / s.durationMs)) : 0;
+      $('fill').style.width = (pct * 100).toFixed(2) + '%';
+
+      if (s.bg && document.body.dataset.bg !== s.bg) {
+        document.body.dataset.bg = s.bg;
+        document.documentElement.style.setProperty('--bg', s.bg);
+      }
+      if (s.fg) document.documentElement.style.setProperty('--fg', s.fg);
+      $('title').textContent = s.title || '';
+      const big = !!s.showClock && s.clockStyle !== 'corner';
+      if (b.contains('hasbigclock') !== big) { b.toggle('hasbigclock', big); fit(); }
+      const now = s.showClock ? clockText(s) : '';
+      $('clock').textContent = s.showClock && !big ? now : '';
+      $('bigclockTime').textContent = big ? now : '';
+      if ($('msg').textContent !== (s.message || '')) {
+        $('msg').textContent = s.message || '';
+        b.toggle('hasmsg', !!s.message);
+        fit();
+      }
+    }
+    requestAnimationFrame(render);
+  }
+
+  function clockText(s) {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    let h = d.getHours(), suffix = '';
+    if (s.clock24 === false) { suffix = h < 12 ? ' AM' : ' PM'; h = h % 12 || 12; }
+    return (s.clock24 === false ? h : p(h)) + ':' + p(d.getMinutes()) + (s.clockSeconds === false ? '' : ':' + p(d.getSeconds())) + suffix;
+  }
+
+  function fullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen().catch(() => {});
+  }
+  addEventListener('keydown', (e) => { if (e.key === 'f' || e.key === 'F') fullscreen(); });
+  addEventListener('dblclick', fullscreen);
+  addEventListener('resize', fit);
+  document.fonts && document.fonts.ready.then(fit);
+  setTimeout(() => ($('hint').style.opacity = 0), 4000);
+
+  // keep the screen awake while showing the timer
+  async function wake() { try { await navigator.wakeLock.request('screen'); } catch (_) {} }
+  wake(); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && wake());
+
+  Timer.connect();
+  fit();
+  requestAnimationFrame(render);
+</script>
+</body>
+</html>

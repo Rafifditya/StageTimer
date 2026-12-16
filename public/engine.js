@@ -1,0 +1,182 @@
+// Timer engine: state + actions. Shared by the Node server, the desktop app
+// and the single-file HTML version (no dependencies, works in Node and browsers).
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.TimerEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  const defaults = {
+    durationMs: 0, // what "reset" goes back to
+    remainingMs: 0, // remaining when not running
+    running: false,
+    endAt: null, // epoch ms when it hits zero (only while running)
+    message: '',
+    flashUntil: 0,
+    blackout: false,
+    showClock: false, // show the current time on the display
+    clockStyle: 'big', // 'big' = under the countdown, 'corner' = small, top-right
+    clock24: true, // 24-hour (14:05:09) or 12-hour (2:05:09 PM)
+    clockSeconds: true,
+    warnAtSec: 60, // turn amber at/below this
+    overtime: true, // keep counting past zero (shown red with "+")
+    title: '',
+    fps: 25, // frame rate for the :FF part of the timecode
+    showFrames: false, // display HH:MM:SS (false) or HH:MM:SS:FF (true)
+    bg: '#000000', // display background colour
+    fg: '#f5f5f2', // display text colour (amber/red still used for warning/overtime)
+  };
+
+  function create(saved) {
+    const state = { ...defaults, ...(saved || {}), running: false, endAt: null, flashUntil: 0 };
+
+    function remaining() {
+      return state.running ? state.endAt - Date.now() : state.remainingMs;
+    }
+
+    // "5:00", "1:30:00", "01:30:00:12", "90", "90s", "5m", "1h30m" -> ms
+    function parseTime(v) {
+      if (v == null || v === '') return null;
+      v = String(v).trim().toLowerCase();
+      let neg = false;
+      if (v.startsWith('-')) { neg = true; v = v.slice(1); }
+      let sec = null;
+      if (/^\d+(\.\d+)?$/.test(v)) sec = parseFloat(v);
+      else if (/^\d+:\d{1,2}:\d{1,2}:\d{1,2}$/.test(v)) {
+        const [h, m, s, f] = v.split(':').map(Number);
+        sec = h * 3600 + m * 60 + s + f / (state.fps || 25);
+      } else if (/^\d+(:\d{1,2}){1,2}$/.test(v)) {
+        sec = v.split(':').map(Number).reduce((a, n) => a * 60 + n, 0);
+      } else if (/^(\d+h)?(\d+m)?(\d+s)?$/.test(v) && v) {
+        const m = v.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+        sec = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
+      }
+      if (sec == null || !isFinite(sec)) return null;
+      return (neg ? -1 : 1) * Math.round(sec * 1000);
+    }
+
+    // HH:MM:SS, or HH:MM:SS:FF when withFrames
+    function fmt(ms, withFrames = state.showFrames) {
+      const fps = state.fps || 25;
+      const over = ms < 0;
+      const a = Math.abs(ms);
+      const round = over ? Math.floor : Math.ceil;
+      const total = withFrames ? round((a * fps) / 1000) : round(a / 1000) * fps;
+      const ff = total % fps;
+      let s = Math.floor(total / fps);
+      const h = Math.floor(s / 3600); s -= h * 3600;
+      const m = Math.floor(s / 60); s -= m * 60;
+      const p = (n) => String(n).padStart(2, '0');
+      return (over ? '+' : '') + `${p(h)}:${p(m)}:${p(s)}` + (withFrames ? `:${p(ff)}` : '');
+    }
+
+    function setClockStyle(v) {
+      if (v == null) return;
+      v = String(v).toLowerCase();
+      if (v === 'big' || v === 'corner') state.clockStyle = v;
+    }
+
+    function nudge(ms) {
+      if (state.running) state.endAt += ms;
+      else state.remainingMs += ms;
+    }
+    function timeFromQuery(q) {
+      if (q.time != null) return parseTime(q.time);
+      if (q.s != null) return parseTime(q.s);
+      if (q.m != null) return parseTime(String(Number(q.m) * 60));
+      return null;
+    }
+
+    const actions = {
+      start() {
+        if (state.running) return;
+        state.endAt = Date.now() + state.remainingMs;
+        state.running = true;
+      },
+      pause() {
+        if (!state.running) return;
+        state.remainingMs = remaining();
+        state.running = false;
+        state.endAt = null;
+      },
+      toggle() { state.running ? actions.pause() : actions.start(); },
+      reset() {
+        state.running = false;
+        state.endAt = null;
+        state.remainingMs = state.durationMs;
+      },
+      // set duration (and reset to it). time=5:00 or s=300 or m=5; start=1 to also start
+      set(q) {
+        const ms = timeFromQuery(q);
+        if (ms == null) throw new Error('give time=MM:SS, s=, or m=');
+        state.durationMs = Math.max(0, ms);
+        actions.reset();
+        if (boolArg(q.start, false)) actions.start();
+      },
+      add(q) { nudge(timeFromQuery(q) ?? 60000); },
+      sub(q) { nudge(-(timeFromQuery(q) ?? 60000)); },
+      message(q) { state.message = String(q.text ?? q.message ?? '').slice(0, 300); },
+      clearmessage() { state.message = ''; },
+      flash(q) { state.flashUntil = Date.now() + (parseTime(q.time ?? q.s) ?? 3000); },
+      blackout(q) { state.blackout = boolArg(q.on, !state.blackout); },
+      // clock?on=1&style=big|corner
+      clock(q) {
+        state.showClock = boolArg(q.on, !state.showClock);
+        setClockStyle(q.style);
+      },
+      settings(q) {
+        if (q.warn != null) { const w = parseTime(q.warn); if (w != null) state.warnAtSec = Math.max(0, w / 1000); }
+        if (q.overtime != null) state.overtime = boolArg(q.overtime, state.overtime);
+        if (q.title != null) state.title = String(q.title).slice(0, 120);
+        if (q.bg != null) { const c = hexColor(q.bg); if (c) state.bg = c; }
+        if (q.fg != null) { const c = hexColor(q.fg); if (c) state.fg = c; }
+        setClockStyle(q.clockstyle ?? q.clockStyle);
+        if (q.clock24 != null) state.clock24 = boolArg(q.clock24, state.clock24);
+        if (q.clockseconds != null || q.clockSeconds != null) state.clockSeconds = boolArg(q.clockseconds ?? q.clockSeconds, state.clockSeconds);
+        if (q.frames != null) state.showFrames = boolArg(q.frames, state.showFrames);
+        if (q.fps != null) { const f = Math.round(Number(q.fps)); if (f >= 1 && f <= 120) state.fps = f; }
+      },
+    };
+
+    // run an action by name; returns a result object, throws on bad input
+    function apply(name, q = {}) {
+      name = String(name).toLowerCase().replace(/[-_]/g, '');
+      const fn = actions[name];
+      if (!fn) {
+        const err = new Error(`unknown action "${name}"`);
+        err.code = 404;
+        throw err;
+      }
+      fn(q);
+      return { ok: true, action: name, remaining: fmt(remaining()), running: state.running };
+    }
+
+    function snapshot() {
+      return { ...state, remainingMs: remaining(), serverNow: Date.now() };
+    }
+
+    // what to store between runs
+    function persist() {
+      const { flashUntil, ...p } = state;
+      p.remainingMs = remaining();
+      p.running = false;
+      p.endAt = null;
+      return p;
+    }
+
+    return { state, remaining, parseTime, fmt, apply, snapshot, persist, actionNames: Object.keys(actions) };
+  }
+
+  // accepts 00ff00, #00ff00 or 0f0 (leave out the # in Stream Deck URLs, or write %23)
+  function hexColor(v) {
+    let h = String(v).trim().replace(/^#/, '').toLowerCase();
+    if (/^[0-9a-f]{3}$/.test(h)) h = h.split('').map((c) => c + c).join('');
+    return /^[0-9a-f]{6}$/.test(h) ? '#' + h : null;
+  }
+  function boolArg(v, fallback) {
+    if (v == null || v === '') return fallback;
+    if (typeof v === 'boolean') return v;
+    v = String(v).toLowerCase();
+    return v === '1' || v === 'true' || v === 'on' || v === 'yes';
+  }
+
+  return { create, defaults };
+});

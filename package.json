@@ -1,0 +1,64 @@
+{
+  "name": "stage-timer",
+  "productName": "Stage Timer",
+  "version": "1.0.0",
+  "description": "Countdown timer for an extended monitor, controllable from Stream Deck",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "node server.js",
+    "app": "electron .",
+    "html": "node tools/build-html.js",
+    "icons": "node tools/make-icons.js && for f in streamdeck-icons/*.svg; do sips -s format png \"$f\" --out \"${f%.svg}.png\" >/dev/null; done",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win",
+    "dist": "npm run html && electron-builder --mac --win",
+    "release": "bash tools/release.sh"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "local.stagetimer.app",
+    "productName": "Stage Timer",
+    "files": [
+      "server.js",
+      "public/**",
+      "electron/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.utilities",
+      "identity": null
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "Stage-Timer-${version}-portable.exe"
+    },
+    "dmg": {
+      "artifactName": "Stage-Timer-${version}-mac.dmg"
+    }
+  }
+}

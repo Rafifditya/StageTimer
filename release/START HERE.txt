@@ -1,0 +1,134 @@
+==============================================================
+  STAGE TIMER  —  START HERE
+==============================================================
+  English below  ·  Bahasa Indonesia di bawah
+==============================================================
+
+
+---------------- ENGLISH ----------------
+
+1) OPEN THE APP
+
+   Windows:  double-click  "Stage-Timer-portable.exe"
+             If you see "Windows protected your PC":
+             click  More info  ->  Run anyway   (first time only)
+
+   Mac:      double-click  "Stage-Timer-mac.dmg"
+             drag "Stage Timer" into the Applications folder
+             First time: right-click the app -> Open -> Open
+             If macOS says it is "damaged", open Terminal and run:
+                 xattr -cr "/Applications/Stage Timer.app"
+
+   No internet and nothing else to install.
+
+
+2) PUT THE TIMER ON THE SECOND SCREEN
+
+   Plug in the extended monitor BEFORE opening the app:
+   the timer goes fullscreen on it automatically.
+
+   Otherwise: menu  Display -> "Show display on screen 2"
+
+
+3) CONNECT THE STREAM DECK
+
+   a. In the Stream Deck app, open the Store and install
+      "API Ticker" (by BarRaider) — free.
+   b. Drag its "API Request" action onto a key.
+   c. Set Method = GET and paste a URL from the list below.
+   d. Icon: click the key's image -> "Set from File..." ->
+      pick a picture from the "Stream Deck icons" folder.
+
+   Start / Pause .... http://localhost:7070/api/toggle
+   Reset ............ http://localhost:7070/api/reset
+   +1 minute ........ http://localhost:7070/api/add?s=60
+   -1 minute ........ http://localhost:7070/api/sub?s=60
+   Set 5 min ........ http://localhost:7070/api/set?m=5
+   Set 10 min ....... http://localhost:7070/api/set?m=10
+   Set 15 min ....... http://localhost:7070/api/set?m=15
+   Set 30 min ....... http://localhost:7070/api/set?m=30
+   Set 60 min ....... http://localhost:7070/api/set?m=60
+   Message .......... http://localhost:7070/api/message?text=Wrap%20up
+   Clear message .... http://localhost:7070/api/clearmessage
+   Flash ............ http://localhost:7070/api/flash
+   Blackout ......... http://localhost:7070/api/blackout
+   Current time ON/OFF  http://localhost:7070/api/clock
+   Current time big ... http://localhost:7070/api/clock?on=1&style=big
+   Current time corner  http://localhost:7070/api/clock?on=1&style=corner
+
+   Live time on a key: use API Ticker's display action with
+   http://localhost:7070/api/remaining
+
+   Any time (e.g. 7 min 30 s):  http://localhost:7070/api/set?time=00:07:30
+   Background colour (no #):    http://localhost:7070/api/settings?bg=000000
+
+   Current time also in the app: Display section -> "Show current time"
+   (big under the timer or small in the corner, 24-hour or AM/PM).
+
+   The app must be open for the Stream Deck keys to work.
+
+
+4) NO INSTALL? USE THE HTML FILE
+
+   Open "Stage-Timer.html" in Chrome / Edge / Firefox
+   -> click "Open display window" (allow pop-ups)
+   -> drag it to the second screen -> press F for fullscreen.
+
+   Stream Deck: use the built-in "Hotkey" action:
+     Space = start/pause    R = reset
+     Up / Down = +/-1 min   Right / Left = +/-10 s
+     1 2 3 4 5 = 5/10/15/30/60 min    0 = 00:00:00
+     M = "Wrap up"   X = clear message   L = flash
+     B = blackout    C = current time on/off
+   Click the timer window once so it has focus, then leave it.
+
+
+---------------- BAHASA INDONESIA ----------------
+
+1) BUKA APLIKASI
+
+   Windows:  klik dua kali  "Stage-Timer-portable.exe"
+             Kalau muncul "Windows protected your PC":
+             klik  More info  ->  Run anyway   (cuma pertama kali)
+
+   Mac:      klik dua kali  "Stage-Timer-mac.dmg"
+             tarik "Stage Timer" ke folder Applications
+             Pertama kali: klik kanan aplikasinya -> Open -> Open
+             Kalau macOS bilang "damaged", buka Terminal lalu jalankan:
+                 xattr -cr "/Applications/Stage Timer.app"
+
+   Tidak perlu internet dan tidak perlu install apa-apa lagi.
+
+
+2) TAMPILKAN TIMER DI LAYAR KEDUA
+
+   Colok monitor extend SEBELUM buka aplikasi:
+   timer otomatis fullscreen di layar itu.
+
+   Atau: menu  Display -> "Show display on screen 2"
+
+
+3) SAMBUNGKAN STREAM DECK
+
+   a. Di aplikasi Stream Deck, buka Store lalu install
+      "API Ticker" (dari BarRaider) — gratis.
+   b. Tarik action "API Request" ke salah satu tombol.
+   c. Isi Method = GET lalu tempel URL dari daftar di bagian
+      English di atas (Start / Pause, Reset, dst).
+   d. Ikon: klik gambar tombol -> "Set from File..." ->
+      pilih gambar dari folder "Stream Deck icons".
+
+   Aplikasi harus tetap terbuka supaya tombol Stream Deck jalan.
+
+
+4) TIDAK MAU INSTALL? PAKAI FILE HTML
+
+   Buka "Stage-Timer.html" di Chrome / Edge / Firefox
+   -> klik "Open display window" (izinkan pop-up)
+   -> tarik ke layar kedua -> tekan F untuk fullscreen.
+
+   Stream Deck: pakai action bawaan "Hotkey" dengan tombol
+   keyboard yang ada di bagian English nomor 4 di atas.
+   Klik jendela timer sekali supaya aktif, lalu biarkan.
+
+==============================================================

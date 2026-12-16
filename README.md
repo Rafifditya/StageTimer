@@ -1,0 +1,134 @@
+# Stage Timer
+
+A countdown timer you show fullscreen on an extended monitor and control from a Stream Deck.
+Three ways to use it:
+
+| Version | File | Stream Deck control | Install |
+|---|---|---|---|
+| **Desktop app** (recommended) | `dist/Stage-Timer-1.0.0-mac.dmg` (Mac) · `dist/Stage-Timer-1.0.0-portable.exe` (Windows) | URLs (works while you use other apps) | none — double-click |
+| **Single HTML file** | `dist/Stage-Timer.html` | Hotkeys (timer window must have focus) | none — open in Chrome/Edge/Firefox |
+| Node server (dev) | `npm start` | URLs | Node.js |
+
+## Desktop app
+
+- **Windows:** double-click `Stage-Timer-1.0.0-portable.exe`. If SmartScreen says "Windows protected your PC",
+  click *More info → Run anyway* (the app isn't code-signed).
+- **Mac:** open the `.dmg`, drag *Stage Timer* to Applications. First launch: right-click the app → *Open* → *Open*
+  (the app isn't notarized). If macOS says it is "damaged", run `xattr -cr "/Applications/Stage Timer.app"` once.
+
+The control window opens; if an extended monitor is connected the display goes fullscreen on it
+automatically. **Display** menu: choose which screen shows the timer, toggle fullscreen, close it.
+Stream Deck URLs are the same as below (`http://localhost:7070/api/...`). Only one copy can run at a
+time — close `npm start` first if you use it.
+
+## Single HTML file
+
+Open `dist/Stage-Timer.html` → click **Open display window** (allow pop-ups if asked) → drag that window to the
+extended monitor → press **F** for fullscreen. In the Stream Deck app use the built-in **Hotkey** action:
+
+| Key | Action | Key | Action |
+|---|---|---|---|
+| Space | Start / pause | 1 / 2 / 3 / 4 / 5 | Set 5 / 10 / 15 / 30 / 60 min |
+| R | Reset | 0 | Set 00:00:00 |
+| ↑ / ↓ | ±1 min | M / X | "Wrap up" message / clear |
+| → / ← | ±10 s | L | Flash |
+| B | Blackout | C | Clock |
+
+Hotkeys go to whichever window is focused — click the display (or the control window) once and leave it focused.
+Settings are kept in the browser between uses.
+
+## Building
+
+```bash
+npm install
+npm run app        # run the desktop app without packaging
+npm run html       # -> dist/Stage-Timer.html
+npm run dist:mac   # -> dist/Stage-Timer-1.0.0-mac.dmg (universal: Intel + Apple Silicon)
+npm run dist:win   # -> dist/Stage-Timer-1.0.0-portable.exe
+```
+
+## Run as a Node server
+
+```bash
+npm start
+```
+
+Then open:
+
+| Page | URL | What for |
+|---|---|---|
+| Control panel | http://localhost:7070/control | Operator screen (your main monitor) |
+| Display | http://localhost:7070/display | Drag this window to the extended monitor, press **F** (or double-click) for fullscreen |
+
+The timer runs on the server, so any number of display/control windows stay in sync, and a
+display refresh never loses time. State is saved to `.timer-state.json`.
+
+Options: `PORT=8080 npm start`. To let another computer on the network show the display
+(or control it), run `HOST=0.0.0.0 npm start` — note that anyone on that network can then
+control the timer.
+
+## Stream Deck setup
+
+Stream Deck buttons send an HTTP request to the timer. Use one of:
+
+- **"API Request"** action from BarRaider's *API Ticker* plugin, or the **"Web Requests"** plugin
+  (both free in the Stream Deck Store) — set method to `GET` or `POST` and paste the URL.
+- **Bitfocus Companion** — *Generic HTTP* connection, action "GET" with the URL.
+
+Avoid the built-in **Website** action: it opens a browser tab for every press.
+
+| Button | URL |
+|---|---|
+| Start / pause | `http://localhost:7070/api/toggle` |
+| Start | `http://localhost:7070/api/start` |
+| Pause | `http://localhost:7070/api/pause` |
+| Reset (back to set duration) | `http://localhost:7070/api/reset` |
+| Set 5:00 | `http://localhost:7070/api/set?time=5:00` |
+| Set 10 min and start | `http://localhost:7070/api/set?m=10&start=1` |
+| +1 min / −1 min | `http://localhost:7070/api/add?s=60` / `.../api/sub?s=60` |
+| Show message | `http://localhost:7070/api/message?text=Wrap%20up` |
+| Clear message | `http://localhost:7070/api/clearmessage` |
+| Flash screen (3 s) | `http://localhost:7070/api/flash` |
+| Blackout on/off | `http://localhost:7070/api/blackout` (or `?on=1` / `?on=0`) |
+| Current time on/off | `http://localhost:7070/api/clock` |
+| Current time big / corner | `.../api/clock?on=1&style=big` / `.../api/clock?on=1&style=corner` |
+| Remaining time as text | `http://localhost:7070/api/remaining` |
+
+`/api/remaining` returns plain text like `00:04:59` — point the API Ticker plugin's
+*display* action at it to show the live time on a Stream Deck key.
+
+Time formats accepted by `time=`: `5:00`, `1:30:00`, `01:30:00:12` (HH:MM:SS:FF), `90` (seconds), `90s`, `5m`, `1h15m`.
+
+The display shows `HH:MM:SS`. To show frames (`HH:MM:SS:FF`), tick *Show frames* in the control panel or call
+`/api/settings?frames=1` (`frames=0` to hide). Frame rate defaults to 25 fps: `/api/settings?fps=30`. `/api/remaining` returns `HH:MM:SS` (add `?frames=1` for frames).
+`s=` is seconds, `m=` is minutes.
+
+### Suggested layout (15-key Stream Deck) + icons
+
+Ready-made 288×288 icons are in `streamdeck-icons/`. File numbers match the key positions:
+
+| | col 1 | col 2 | col 3 | col 4 | col 5 |
+|---|---|---|---|---|---|
+| **row 1** | 01 Start/Pause `/api/toggle` | 02 Reset `/api/reset` | 03 −1 min `/api/sub?s=60` | 04 +1 min `/api/add?s=60` | 05 Remaining `/api/remaining` (API Ticker) |
+| **row 2** | 06 Set 5 `/api/set?m=5` | 07 Set 10 `/api/set?m=10` | 08 Set 15 `/api/set?m=15` | 09 Set 30 `/api/set?m=30` | 10 Set 60 `/api/set?m=60` |
+| **row 3** | 11 Wrap up `/api/message?text=Wrap%20up` | 12 Clear msg `/api/clearmessage` | 13 Flash `/api/flash` | 14 Blackout `/api/blackout` | 15 Clock `/api/clock` |
+
+`x-*` files are extras (separate Start/Pause, ±10 s, 1/3/20/45 min).
+
+To put an icon on a key: select the key in the Stream Deck app → click the small image
+square in the settings panel → **Set from File…** → pick the PNG. Clear the key's *Title*
+since the label is already in the image. Edit `tools/make-icons.js` and run
+`npm run icons` to change colours, labels or add more (macOS).
+
+### Other settings
+
+`/api/settings?warn=1:00` — turn amber at 1 minute left  
+`/api/settings?overtime=0` — stop at 00:00 instead of counting up `+00:12` in red  
+`/api/settings?bg=00b140` — background colour (hex, without `#`; e.g. `000000` black, `00b140` chroma green)  
+`/api/settings?fg=ffffff` — text colour  
+`/api/settings?clock24=0&clockseconds=0` — current time as 2:05 PM instead of 14:05:09  
+`/api/settings?title=Session%201` — small title in the top-left of the display
+
+## Keyboard (control panel)
+
+Space start/pause · R reset · ↑/↓ ±1 min · →/← ±10 s · B blackout · F flash

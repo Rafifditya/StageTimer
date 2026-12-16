@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timer — Control</title>
+<style>
+  :root {
+    --bg: #111214; --panel: #1b1c1f; --line: #2a2b2f; --fg: #e9e9e6; --mute: #8b8c90;
+    --accent: #3d8bfd; --go: #1fae5b; --warn: #ffb020; --over: #ff3b30;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, -apple-system, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; grid-template-columns: 1.3fr 1fr; }
+  @media (max-width: 820px) { .wrap { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  h2 { margin: 0 0 12px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--mute); font-weight: 600; }
+  .full { grid-column: 1 / -1; }
+
+  #preview { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  #big { font-size: 76px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  body.warn #big { color: var(--warn); } body.over #big { color: var(--over); }
+  #meta { color: var(--mute); text-align: right; }
+  #pbar { height: 6px; background: #000; border-radius: 3px; margin-top: 14px; overflow: hidden; }
+  #pfill { height: 100%; background: var(--fg); width: 0; }
+  body.warn #pfill { background: var(--warn); } body.over #pfill { background: var(--over); }
+
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row + .row { margin-top: 8px; }
+  button {
+    background: #2a2b30; color: var(--fg); border: 1px solid #36373c; border-radius: 7px;
+    padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; min-width: 56px;
+  }
+  button:hover { background: #33343a; }
+  button:active { transform: translateY(1px); }
+  button.go { background: var(--go); border-color: var(--go); color: #fff; min-width: 120px; }
+  button.go.running { background: var(--warn); border-color: var(--warn); color: #111; }
+  button.big { padding: 14px 18px; font-size: 16px; }
+  button.on { background: var(--accent); border-color: var(--accent); }
+  input[type=color] { width: 44px; height: 34px; padding: 2px; background: #0c0d0e; border: 1px solid #36373c; border-radius: 7px; cursor: pointer; }
+  .swatch { min-width: 0; padding: 6px 10px; font-size: 12px; }
+  .swatch i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1px solid #555; }
+  select { background: #0c0d0e; color: var(--fg); border: 1px solid #36373c; border-radius: 7px; padding: 9px 8px; font: inherit; }
+  input[type=text], input[type=number] {
+    background: #0c0d0e; color: var(--fg); border: 1px solid #36373c; border-radius: 7px;
+    padding: 10px 12px; font: inherit; flex: 1; min-width: 0;
+  }
+  label { display: flex; align-items: center; gap: 8px; color: var(--mute); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--over); display: inline-block; margin-right: 6px; }
+  .dot.ok { background: var(--go); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td { padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+  td:first-child { color: var(--mute); white-space: nowrap; width: 1%; padding-right: 14px; }
+  code { font-family: ui-monospace, Menlo, monospace; color: #cfe1ff; word-break: break-all; cursor: pointer; }
+  code:hover { text-decoration: underline; }
+  .kbd { font-family: ui-monospace, Menlo, monospace; background: #2a2b30; border-radius: 4px; padding: 1px 6px; }
+  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #333; padding: 8px 14px; border-radius: 6px; opacity: 0; transition: opacity .2s; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section class="full">
+    <div id="preview">
+      <div id="big">--:--</div>
+      <div id="meta">
+        <div><span class="dot" id="conn"></span><span id="connText">connecting…</span></div>
+        <div id="durText"></div>
+        <div id="stateText"></div>
+      </div>
+    </div>
+    <div id="pbar"><div id="pfill"></div></div>
+  </section>
+
+  <section>
+    <h2>Transport</h2>
+    <div class="row">
+      <button class="go big" id="toggle">Start</button>
+      <button class="big" data-a="reset">Reset</button>
+    </div>
+    <div class="row">
+      <button data-a="sub" data-p='{"s":"60"}'>−1m</button>
+      <button data-a="sub" data-p='{"s":"10"}'>−10s</button>
+      <button data-a="add" data-p='{"s":"10"}'>+10s</button>
+      <button data-a="add" data-p='{"s":"60"}'>+1m</button>
+      <button data-a="add" data-p='{"s":"300"}'>+5m</button>
+    </div>
+
+    <h2 style="margin-top:20px">Set time</h2>
+    <div class="row" id="presets"></div>
+    <form class="row" id="setForm">
+      <input type="text" id="setInput" placeholder="e.g. 7:30, 90, 1h15m, 01:00:00">
+      <button type="submit">Set</button>
+      <button type="button" id="setStart">Set &amp; start</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Display</h2>
+    <div class="row">
+      <button id="openDisplay">Open display window</button>
+      <button data-a="flash">Flash</button>
+      <button id="blackoutBtn" data-a="blackout">Blackout</button>
+      <button id="clockBtn" data-a="clock">Clock</button>
+    </div>
+
+    <h2 style="margin-top:20px">Current time</h2>
+    <div class="row">
+      <label><input type="checkbox" id="clockShowInput"> Show current time</label>
+      <label>Style <select id="clockStyleInput">
+        <option value="big">Big, under the timer</option>
+        <option value="corner">Small, top-right corner</option>
+      </select></label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="clock24Input"> 24-hour</label>
+      <label><input type="checkbox" id="clockSecInput"> Seconds</label>
+      <span id="clockPreview" style="color:var(--mute);font-variant-numeric:tabular-nums"></span>
+    </div>
+
+    <h2 style="margin-top:20px">Message to speaker</h2>
+    <form class="row" id="msgForm">
+      <input type="text" id="msgInput" placeholder="Type a message…">
+      <button type="submit">Send</button>
+      <button type="button" data-a="clearmessage">Clear</button>
+    </form>
+    <div class="row" id="quickMsgs"></div>
+
+    <h2 style="margin-top:20px">Settings</h2>
+    <div class="row">
+      <label>Title <input type="text" id="titleInput" placeholder="optional, shown top-left"></label>
+    </div>
+    <div class="row">
+      <label>Background <input type="color" id="bgInput"></label>
+      <label>Text <input type="color" id="fgInput"></label>
+    </div>
+    <div class="row" id="bgPresets"></div>
+    <div class="row">
+      <label>Amber at <input type="text" id="warnInput" style="width:80px;flex:none"></label>
+      <label><input type="checkbox" id="framesInput"> Show frames</label>
+      <label>FPS <select id="fpsInput">
+        <option>24</option><option>25</option><option>30</option><option>50</option><option>60</option>
+      </select></label>
+      <label><input type="checkbox" id="overtimeInput"> Count up past zero</label>
+    </div>
+  </section>
+
+  <section class="full">
+    <h2 id="apiTitle">Stream Deck buttons — click a URL to copy</h2>
+    <table id="api"></table>
+    <p style="color:var(--mute);margin:12px 0 0" id="keysLine"></p>
+  </section>
+</div>
+<div id="toast"></div>
+
+<script src="/timer.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const send = (a, p) => Timer.send(a, p);
+
+  // presets
+  [1, 2, 3, 5, 10, 15, 20, 30, 45, 60].forEach((m) => {
+    const b = document.createElement('button');
+    b.textContent = m + 'm';
+    b.onclick = () => send('set', { m });
+    $('presets').append(b);
+  });
+  ['Wrap up', '5 minutes left', 'Speak up', 'Slow down', 'Q&A now'].forEach((t) => {
+    const b = document.createElement('button');
+    b.textContent = t;
+    b.onclick = () => send('message', { text: t });
+    $('quickMsgs').append(b);
+  });
+
+  document.querySelectorAll('[data-a]').forEach((b) =>
+    b.addEventListener('click', () => send(b.dataset.a, b.dataset.p ? JSON.parse(b.dataset.p) : {})));
+  $('toggle').onclick = () => send('toggle');
+  $('setForm').onsubmit = (e) => { e.preventDefault(); if ($('setInput').value) send('set', { time: $('setInput').value }).then(r => !r.ok && toast(r.error)); };
+  $('setStart').onclick = () => { if ($('setInput').value) send('set', { time: $('setInput').value, start: 1 }).then(r => !r.ok && toast(r.error)); };
+  $('msgForm').onsubmit = (e) => { e.preventDefault(); send('message', { text: $('msgInput').value }); };
+  $('titleInput').onchange = () => send('settings', { title: $('titleInput').value });
+  $('warnInput').onchange = () => send('settings', { warn: $('warnInput').value });
+  $('bgInput').onchange = () => send('settings', { bg: $('bgInput').value });
+  $('fgInput').onchange = () => send('settings', { fg: $('fgInput').value });
+  [['Black', '#000000'], ['Charcoal', '#1c1c1e'], ['Navy', '#0a1a3a'], ['Maroon', '#3a0a0a'], ['Chroma green', '#00b140'], ['Chroma blue', '#0047bb']].forEach(([n, c]) => {
+    const b = document.createElement('button');
+    b.className = 'swatch';
+    b.innerHTML = `<i style="background:${c}"></i>${n}`;
+    b.onclick = () => send('settings', { bg: c });
+    $('bgPresets').append(b);
+  });
+  $('framesInput').onchange = () => send('settings', { frames: $('framesInput').checked });
+  $('clockShowInput').onchange = () => send('clock', { on: $('clockShowInput').checked });
+  $('clockStyleInput').onchange = () => send('settings', { clockstyle: $('clockStyleInput').value });
+  $('clock24Input').onchange = () => send('settings', { clock24: $('clock24Input').checked });
+  $('clockSecInput').onchange = () => send('settings', { clockseconds: $('clockSecInput').checked });
+  $('fpsInput').onchange = () => send('settings', { fps: $('fpsInput').value });
+  $('overtimeInput').onchange = () => send('settings', { overtime: $('overtimeInput').checked });
+  $('openDisplay').onclick = () => Timer.openDisplay ? Timer.openDisplay() : window.open('/display', 'timerDisplay', 'width=1280,height=720');
+
+  // keyboard shortcuts (also what Stream Deck "Hotkey" buttons send in the HTML version)
+  const HOTKEYS = [
+    [' ', 'Space', 'Start / pause', ['toggle']],
+    ['r', 'R', 'Reset', ['reset']],
+    ['ArrowUp', '↑', '+1 min', ['add', { s: 60 }]],
+    ['ArrowDown', '↓', '−1 min', ['sub', { s: 60 }]],
+    ['ArrowRight', '→', '+10 s', ['add', { s: 10 }]],
+    ['ArrowLeft', '←', '−10 s', ['sub', { s: 10 }]],
+    ['1', '1', 'Set 5 min', ['set', { m: 5 }]],
+    ['2', '2', 'Set 10 min', ['set', { m: 10 }]],
+    ['3', '3', 'Set 15 min', ['set', { m: 15 }]],
+    ['4', '4', 'Set 30 min', ['set', { m: 30 }]],
+    ['5', '5', 'Set 60 min', ['set', { m: 60 }]],
+    ['0', '0', 'Set 00:00:00', ['set', { s: 0 }]],
+    ['m', 'M', 'Message "Wrap up"', ['message', { text: 'Wrap up' }]],
+    ['x', 'X', 'Clear message', ['clearmessage']],
+    ['l', 'L', 'Flash', ['flash']],
+    ['b', 'B', 'Blackout on/off', ['blackout']],
+    ['c', 'C', 'Clock on/off', ['clock']],
+  ];
+  const keyMap = Object.fromEntries(HOTKEYS.map(([k, , , a]) => [k, a]));
+  addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (keyMap[k]) { e.preventDefault(); send(...keyMap[k]); }
+  });
+  $('keysLine').innerHTML = 'Keyboard: ' + HOTKEYS.map(([, label, name]) => `<span class="kbd">${label}</span> ${name}`).join(' · ');
+
+  // API cheat sheet
+  const base = location.origin;
+  const api = [
+    ['Start / pause', '/api/toggle'],
+    ['Start', '/api/start'], ['Pause', '/api/pause'], ['Reset', '/api/reset'],
+    ['Set 5 min', '/api/set?time=5:00'], ['Set 10 min & start', '/api/set?m=10&start=1'],
+    ['+1 min', '/api/add?s=60'], ['−1 min', '/api/sub?s=60'], ['+30 s', '/api/add?s=30'],
+    ['Message', '/api/message?text=Wrap%20up'], ['Clear message', '/api/clearmessage'],
+    ['Flash', '/api/flash'], ['Blackout toggle', '/api/blackout'], ['Current time on/off', '/api/clock'],
+    ['Current time: big', '/api/clock?on=1&style=big'], ['Current time: corner', '/api/clock?on=1&style=corner'], ['Current time: hide', '/api/clock?on=0'],
+    ['Remaining (text)', '/api/remaining'],
+  ];
+  if (Timer.standalone) {
+    // HTML version: no URLs, Stream Deck uses Hotkey actions instead
+    $('apiTitle').textContent = 'Stream Deck buttons — use the "Hotkey" action with these keys';
+    $('api').innerHTML = HOTKEYS.map(([, label, name]) => `<tr><td>${name}</td><td><span class="kbd">${label}</span></td></tr>`).join('') +
+      '<tr><td>Note</td><td>Keys go to the focused window: click the display (or this window) once so it has focus.</td></tr>';
+    $('keysLine').style.display = 'none';
+  } else {
+    $('api').innerHTML = api.map(([n, p]) => `<tr><td>${n}</td><td><code>${base}${p}</code></td></tr>`).join('');
+  }
+  $('api').addEventListener('click', (e) => {
+    if (e.target.tagName !== 'CODE') return;
+    navigator.clipboard.writeText(e.target.textContent).then(() => toast('Copied'));
+  });
+  function toast(t) { $('toast').textContent = t; $('toast').style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').style.opacity = 0, 1400); }
+
+  let fieldsFilled = false;
+  Timer.onState((s) => {
+    $('conn').classList.toggle('ok', Timer.connected);
+    $('connText').textContent = Timer.connected ? 'connected' : 'disconnected';
+    if (!s) return;
+    if (!fieldsFilled || !['INPUT', 'SELECT'].includes(document.activeElement.tagName)) {
+      $('titleInput').value = s.title || '';
+      $('warnInput').value = Timer.fmt(s.warnAtSec * 1000, true, false);
+      $('fpsInput').value = String(s.fps);
+      $('framesInput').checked = !!s.showFrames;
+      $('clockStyleInput').value = s.clockStyle || 'big';
+      $('bgInput').value = s.bg || '#000000';
+      $('fgInput').value = s.fg || '#f5f5f2';
+      $('overtimeInput').checked = s.overtime;
+      fieldsFilled = true;
+    }
+    $('blackoutBtn').classList.toggle('on', s.blackout);
+    $('clockBtn').classList.toggle('on', s.showClock);
+    $('clockShowInput').checked = !!s.showClock;
+    $('clock24Input').checked = s.clock24 !== false;
+    $('clockSecInput').checked = s.clockSeconds !== false;
+    $('durText').textContent = 'Duration ' + Timer.fmt(s.durationMs);
+    $('stateText').textContent = (s.running ? 'Running' : 'Paused') + (s.message ? ' · msg: ' + s.message : '');
+    $('toggle').textContent = s.running ? 'Pause' : 'Start';
+    $('toggle').classList.toggle('running', s.running);
+  });
+
+  function tick() {
+    const s = Timer.state;
+    if (s) {
+      const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
+      let h = d.getHours(), suf = '';
+      if (s.clock24 === false) { suf = h < 12 ? ' AM' : ' PM'; h = h % 12 || 12; }
+      $('clockPreview').textContent = (s.showClock ? 'Showing: ' : 'Preview: ') +
+        (s.clock24 === false ? h : p2(h)) + ':' + p2(d.getMinutes()) + (s.clockSeconds === false ? '' : ':' + p2(d.getSeconds())) + suf;
+      const ms = Timer.remaining();
+      $('big').textContent = Timer.fmt(ms, s.overtime);
+      const ph = Timer.phase(ms);
+      document.body.classList.toggle('warn', ph === 'warn');
+      document.body.classList.toggle('over', ph === 'over');
+      $('pfill').style.width = (s.durationMs ? Math.max(0, Math.min(1, ms / s.durationMs)) * 100 : 0) + '%';
+    }
+    requestAnimationFrame(tick);
+  }
+  Timer.connect();
+  tick();
+</script>
+</body>
+</html>

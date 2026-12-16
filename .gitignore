@@ -1,0 +1,7 @@
+.timer-state.json
+node_modules
+dist/*
+!dist/Stage-Timer.html
+release/*.zip
+.claude/
+.DS_Store
