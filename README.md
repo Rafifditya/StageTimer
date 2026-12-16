@@ -72,6 +72,24 @@ control the timer.
 
 ## Stream Deck setup
 
+The easiest way: open **http://localhost:7070/streamdeck** (control panel → *Open Stream Deck setup*, or the
+app's *Help* menu). Pick **Stream Deck app** or **Bitfocus Companion** and your model; it shows your key layout,
+lets you choose what each key does (saved), and gives each key's exact URL, steps and icon download.
+
+### With Bitfocus Companion
+
+1. Companion → *Connections* → add **Generic: HTTP Requests**.
+2. On each button add a press action **GET** with a URL from the table below.
+3. Live time on buttons (optional): create the custom variables `timer_remaining`, `timer_status`,
+   `timer_phase`, `timer_duration`, `timer_message` in Companion, then enter Companion's address
+   (e.g. `http://127.0.0.1:8000`) on the setup page or with `/api/settings?companion=http://127.0.0.1:8000`.
+   The timer pushes the values (Companion 3 API, `POST /api/custom-variable/<name>/value`).
+   Use `$(custom:timer_remaining)` as button text.
+4. Companion on another computer: in the desktop app turn on *Network → Allow control from other computers*
+   (or `HOST=0.0.0.0 npm start`) and use this computer's IP address instead of `localhost`.
+
+### Stream Deck app only
+
 Stream Deck buttons send an HTTP request to the timer. Use one of:
 
 - **"API Request"** action from BarRaider's *API Ticker* plugin, or the **"Web Requests"** plugin

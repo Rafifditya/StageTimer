@@ -30,42 +30,45 @@
    Otherwise: menu  Display -> "Show display on screen 2"
 
 
-3) CONNECT THE STREAM DECK
+3) CONNECT THE STREAM DECK  (with or without Bitfocus Companion)
 
-   a. In the Stream Deck app, open the Store and install
-      "API Ticker" (by BarRaider) — free.
-   b. Drag its "API Request" action onto a key.
-   c. Set Method = GET and paste a URL from the list below.
-   d. Icon: click the key's image -> "Set from File..." ->
-      pick a picture from the "Stream Deck icons" folder.
+   Easiest: in the app click  "Open Stream Deck setup"
+   (or menu Help -> Stream Deck / Companion setup).
+   Choose your setup and your Stream Deck model; click a key to
+   see exactly what to put on it, copy the URL, download its icon.
+   You can change what every key does there — it is saved.
 
+   A. STREAM DECK APP ONLY (no Companion)
+      a. Stream Deck app -> Store -> install "API Ticker" (BarRaider), free.
+      b. Drag "API Request" onto a key, Method = GET, paste the URL.
+      c. Live time on a key: drag "API Ticker" onto a key with
+         http://localhost:7070/api/remaining  (refresh 1 second)
+
+   B. BITFOCUS COMPANION
+      a. Companion -> Connections -> add "Generic: HTTP Requests".
+      b. On a button add a press action "GET" with the URL.
+      c. Live time on buttons: in Companion create the custom variables
+         timer_remaining  timer_status  timer_phase  timer_duration  timer_message
+         then in the setup page enter Companion's address
+         (e.g. http://127.0.0.1:8000). Button text: $(custom:timer_remaining)
+      d. Companion on ANOTHER computer? In the timer app turn on
+         menu Network -> "Allow control from other computers" and use
+         the IP address shown in the setup page instead of localhost.
+
+   Common URLs:
    Start / Pause .... http://localhost:7070/api/toggle
    Reset ............ http://localhost:7070/api/reset
    +1 minute ........ http://localhost:7070/api/add?s=60
    -1 minute ........ http://localhost:7070/api/sub?s=60
-   Set 5 min ........ http://localhost:7070/api/set?m=5
-   Set 10 min ....... http://localhost:7070/api/set?m=10
-   Set 15 min ....... http://localhost:7070/api/set?m=15
-   Set 30 min ....... http://localhost:7070/api/set?m=30
-   Set 60 min ....... http://localhost:7070/api/set?m=60
+   Set 10 min ....... http://localhost:7070/api/set?time=00:10:00
    Message .......... http://localhost:7070/api/message?text=Wrap%20up
    Clear message .... http://localhost:7070/api/clearmessage
    Flash ............ http://localhost:7070/api/flash
    Blackout ......... http://localhost:7070/api/blackout
-   Current time ON/OFF  http://localhost:7070/api/clock
-   Current time big ... http://localhost:7070/api/clock?on=1&style=big
-   Current time corner  http://localhost:7070/api/clock?on=1&style=corner
+   Current time ..... http://localhost:7070/api/clock
+   Background (no #)  http://localhost:7070/api/settings?bg=000000
 
-   Live time on a key: use API Ticker's display action with
-   http://localhost:7070/api/remaining
-
-   Any time (e.g. 7 min 30 s):  http://localhost:7070/api/set?time=00:07:30
-   Background colour (no #):    http://localhost:7070/api/settings?bg=000000
-
-   Current time also in the app: Display section -> "Show current time"
-   (big under the timer or small in the corner, 24-hour or AM/PM).
-
-   The app must be open for the Stream Deck keys to work.
+   The app must be open for the keys to work.
 
 
 4) NO INSTALL? USE THE HTML FILE
@@ -108,17 +111,29 @@
    Atau: menu  Display -> "Show display on screen 2"
 
 
-3) SAMBUNGKAN STREAM DECK
+3) SAMBUNGKAN STREAM DECK  (pakai atau tanpa Bitfocus Companion)
 
-   a. Di aplikasi Stream Deck, buka Store lalu install
-      "API Ticker" (dari BarRaider) — gratis.
-   b. Tarik action "API Request" ke salah satu tombol.
-   c. Isi Method = GET lalu tempel URL dari daftar di bagian
-      English di atas (Start / Pause, Reset, dst).
-   d. Ikon: klik gambar tombol -> "Set from File..." ->
-      pilih gambar dari folder "Stream Deck icons".
+   Paling gampang: di aplikasi klik  "Open Stream Deck setup"
+   (atau menu Help -> Stream Deck / Companion setup).
+   Pilih cara sambungnya dan model Stream Deck; klik tombol untuk
+   lihat isinya, copy URL, dan download ikonnya.
+   Fungsi tiap tombol bisa diganti di situ — otomatis tersimpan.
 
-   Aplikasi harus tetap terbuka supaya tombol Stream Deck jalan.
+   A. CUMA APLIKASI STREAM DECK (tanpa Companion)
+      Install "API Ticker" (BarRaider) dari Store, pakai action
+      "API Request", Method GET, tempel URL-nya.
+
+   B. BITFOCUS COMPANION
+      Tambah connection "Generic: HTTP Requests", lalu di tombol
+      tambah press action "GET" dengan URL-nya.
+      Waktu live di tombol: buat custom variable timer_remaining dkk,
+      isi alamat Companion di halaman setup, teks tombol:
+      $(custom:timer_remaining)
+      Companion di KOMPUTER LAIN? Nyalakan menu Network ->
+      "Allow control from other computers" dan pakai alamat IP
+      yang muncul di halaman setup.
+
+   Aplikasi harus tetap terbuka supaya tombolnya jalan.
 
 
 4) TIDAK MAU INSTALL? PAKAI FILE HTML

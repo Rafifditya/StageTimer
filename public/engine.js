@@ -23,6 +23,7 @@
     showFrames: false, // display HH:MM:SS (false) or HH:MM:SS:FF (true)
     bg: '#000000', // display background colour
     fg: '#f5f5f2', // display text colour (amber/red still used for warning/overtime)
+    companion: '', // Bitfocus Companion address, e.g. http://127.0.0.1:8000 ('' = off)
   };
 
   function create(saved) {
@@ -131,6 +132,11 @@
         setClockStyle(q.clockstyle ?? q.clockStyle);
         if (q.clock24 != null) state.clock24 = boolArg(q.clock24, state.clock24);
         if (q.clockseconds != null || q.clockSeconds != null) state.clockSeconds = boolArg(q.clockseconds ?? q.clockSeconds, state.clockSeconds);
+        if (q.companion != null) {
+          const u = String(q.companion).trim().replace(/\/+$/, '');
+          if (u === '' || /^https?:\/\/[^\s/]+$/i.test(u)) state.companion = u;
+          else throw new Error('companion must look like http://127.0.0.1:8000');
+        }
         if (q.frames != null) state.showFrames = boolArg(q.frames, state.showFrames);
         if (q.fps != null) { const f = Math.round(Number(q.fps)); if (f >= 1 && f <= 120) state.fps = f; }
       },
@@ -162,7 +168,14 @@
       return p;
     }
 
-    return { state, remaining, parseTime, fmt, apply, snapshot, persist, actionNames: Object.keys(actions) };
+    // 'ok' | 'warn' | 'over' (same rules as the display colours)
+    function phase(ms = remaining()) {
+      if (ms <= 0 && (state.running || ms < 0)) return 'over';
+      if (ms <= state.warnAtSec * 1000 && (state.running || ms < state.durationMs)) return 'warn';
+      return 'ok';
+    }
+
+    return { state, remaining, parseTime, fmt, phase, apply, snapshot, persist, actionNames: Object.keys(actions) };
   }
 
   // accepts 00ff00, #00ff00 or 0f0 (leave out the # in Stream Deck URLs, or write %23)

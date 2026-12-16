@@ -35,6 +35,64 @@ function start({
   }
   const keepAlive = setInterval(broadcast, 5000); // keep-alive + periodic resync
 
+  // ---------- Bitfocus Companion: push live values into custom variables ----------
+  // Companion 3: POST <companion>/api/custom-variable/<name>/value  (variable must exist)
+  const companion = { base: '', ok: null, error: '', lastSent: 0, sent: {} };
+  async function pushCompanion() {
+    const base = engine.state.companion;
+    if (base !== companion.base) {
+      // address changed: start fresh so the status reflects the new address
+      Object.assign(companion, { base, ok: null, error: '', lastSent: 0, sent: {} });
+    }
+    if (!base) return;
+    const st = engine.state;
+    let ms = remaining();
+    if (ms < 0 && !st.overtime) ms = 0;
+    const vars = {
+      timer_remaining: fmt(ms, false),
+      timer_status: st.running ? 'running' : 'paused',
+      timer_phase: engine.phase(ms),
+      timer_duration: fmt(st.durationMs, false),
+      timer_message: st.message || '',
+    };
+    const resendAll = Date.now() - companion.lastSent > 10000; // in case Companion restarted
+    const changed = Object.entries(vars).filter(([k, v]) => resendAll || companion.sent[k] !== v);
+    if (!changed.length) return;
+    try {
+      for (const [k, v] of changed) {
+        const r = await fetch(`${base}/api/custom-variable/${k}/value?value=${encodeURIComponent(v)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: v,
+          signal: AbortSignal.timeout(1500),
+        });
+        if (!r.ok) throw new Error(`Companion answered ${r.status} for "${k}" — create the custom variable in Companion first`);
+        companion.sent[k] = v;
+      }
+      if (resendAll) companion.lastSent = Date.now();
+      if (base !== engine.state.companion) return; // changed meanwhile
+      companion.ok = true;
+      companion.error = '';
+    } catch (e) {
+      companion.ok = false;
+      companion.error = e.name === 'TimeoutError' ? `no answer from ${base}` : e.cause ? `cannot reach ${base}` : e.message;
+      companion.sent = {};
+    }
+  }
+  let pushing = false;
+  const companionTimer = setInterval(async () => {
+    if (pushing) return;
+    pushing = true;
+    try { await pushCompanion(); } finally { pushing = false; }
+  }, 100);
+
+  function lanAddresses() {
+    const out = [];
+    for (const ifs of Object.values(os.networkInterfaces()))
+      for (const i of ifs || []) if (i.family === 'IPv4' && !i.internal) out.push(i.address);
+    return out;
+  }
+
   function readBody(req) {
     return new Promise((resolve) => {
       let b = '';
@@ -74,6 +132,30 @@ function start({
     }
     if (p === '/api/state') return json(res, 200, snapshot());
 
+    // Stream Deck setup page: saved layout (mode, deck size, keys)
+    if (p === '/deck-config') {
+      const file = path.join(path.dirname(stateFile), 'deck-config.json');
+      if (req.method === 'POST' || req.method === 'PUT') {
+        const body = await readBody(req);
+        if (!body || typeof body !== 'object' || !Array.isArray(body.keys)) return json(res, 400, { ok: false, error: 'expected { mode, size, keys: [] }' });
+        fs.writeFile(file, JSON.stringify(body), () => {});
+        return json(res, 200, { ok: true });
+      }
+      fs.readFile(file, 'utf8', (err, txt) => {
+        if (err) return json(res, 200, null);
+        try { json(res, 200, JSON.parse(txt)); } catch (_) { json(res, 200, null); }
+      });
+      return;
+    }
+    if (p === '/api/info') {
+      const network = host === '0.0.0.0';
+      return json(res, 200, {
+        port, network,
+        urls: network ? lanAddresses().map((a) => `http://${a}:${port}`) : [],
+        companion: { url: engine.state.companion, ok: companion.ok, error: companion.error },
+      });
+    }
+
     if (p.startsWith('/api/')) {
       const q = { ...Object.fromEntries(url.searchParams), ...(req.method === 'POST' ? await readBody(req) : {}) };
       let result;
@@ -88,7 +170,7 @@ function start({
     }
 
     // static files
-    const file = p === '/' || p === '/control' ? '/control.html' : p === '/display' ? '/display.html' : p;
+    const file = p === '/' || p === '/control' ? '/control.html' : p === '/display' ? '/display.html' : p === '/streamdeck' ? '/streamdeck.html' : p;
     const full = path.normalize(path.join(publicDir, file));
     if (!full.startsWith(publicDir)) { res.writeHead(403); return res.end(); }
     fs.readFile(full, (err, buf) => {
@@ -105,6 +187,7 @@ function start({
 
   function stop() {
     clearInterval(keepAlive);
+    clearInterval(companionTimer);
     save();
     for (const res of clients) res.end();
     server.close();

@@ -146,6 +146,34 @@
     </div>
   </section>
 
+  <section class="full" id="companionSection">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h2 style="margin:0">Stream Deck &amp; Bitfocus Companion</h2>
+      <button class="go" id="deckSetupBtn" style="min-width:0">Open Stream Deck setup →</button>
+    </div>
+    <p style="margin:0 0 10px;color:var(--mute)">
+      The setup page lays out your keys and gives the exact steps — for the Stream Deck app on its own, or with Bitfocus Companion.
+    </p>
+    <table>
+      <tr><td>Timer address</td><td id="baseUrls"></td></tr>
+      <tr><td>Live time on buttons</td><td>
+        <form class="row" id="companionForm" style="margin:0">
+          <input type="text" id="companionInput" placeholder="Companion address, e.g. http://127.0.0.1:8000 (leave empty = off)">
+          <button type="submit">Save</button>
+        </form>
+        <div id="companionStatus" style="margin-top:6px;color:var(--mute)"></div>
+      </td></tr>
+      <tr><td>Button text</td><td>
+        Create these <b>custom variables</b> in Companion (Variables → Custom Variables), then use them in a button's text:<br>
+        <code>$(custom:timer_remaining)</code> 00:04:59 ·
+        <code>$(custom:timer_status)</code> running / paused ·
+        <code>$(custom:timer_phase)</code> ok / warn / over ·
+        <code>$(custom:timer_duration)</code> ·
+        <code>$(custom:timer_message)</code>
+      </td></tr>
+    </table>
+  </section>
+
   <section class="full">
     <h2 id="apiTitle">Stream Deck buttons — click a URL to copy</h2>
     <table id="api"></table>
@@ -240,7 +268,32 @@
     ['Current time: big', '/api/clock?on=1&style=big'], ['Current time: corner', '/api/clock?on=1&style=corner'], ['Current time: hide', '/api/clock?on=0'],
     ['Remaining (text)', '/api/remaining'],
   ];
+  // ---- Stream Deck / Bitfocus Companion ----
+  $('deckSetupBtn').onclick = () => window.open('/streamdeck', 'timerStreamDeck');
+  $('companionForm').onsubmit = (e) => {
+    e.preventDefault();
+    send('settings', { companion: $('companionInput').value.trim() }).then((r) => toast(r.ok ? 'Saved' : r.error));
+  };
+  async function refreshInfo() {
+    if (Timer.standalone) return;
+    try {
+      const info = await fetch('/api/info').then((r) => r.json());
+      const urls = [location.origin, ...info.urls];
+      $('baseUrls').innerHTML = urls.map((u) => `<code>${u}</code>`).join(' · ') +
+        (info.network
+          ? '<br><span style="color:var(--mute)">Other computers on this network can reach the timer (use the IP address in Companion on another PC).</span>'
+          : '<br><span style="color:var(--mute)">Only this computer can reach the timer. If Companion runs on another PC, turn on <b>Network → Allow control from other computers</b> in the app menu.</span>');
+      const c = info.companion;
+      if (document.activeElement !== $('companionInput')) $('companionInput').value = c.url || '';
+      $('companionStatus').innerHTML = !c.url ? 'Off — buttons still work, they just won\'t show the live time.'
+        : c.ok ? '<span style="color:var(--go)">● Sending live time to Companion</span>'
+        : c.ok === false ? `<span style="color:var(--over)">● ${c.error}</span>` : 'Connecting…';
+    } catch (_) {}
+  }
+  refreshInfo(); setInterval(refreshInfo, 2000);
+
   if (Timer.standalone) {
+    $('companionSection').style.display = 'none';
     // HTML version: no URLs, Stream Deck uses Hotkey actions instead
     $('apiTitle').textContent = 'Stream Deck buttons — use the "Hotkey" action with these keys';
     $('api').innerHTML = HOTKEYS.map(([, label, name]) => `<tr><td>${name}</td><td><span class="kbd">${label}</span></td></tr>`).join('') +

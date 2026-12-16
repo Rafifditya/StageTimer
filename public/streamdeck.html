@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timer — Stream Deck setup</title>
+<style>
+  :root {
+    --bg: #111214; --panel: #1b1c1f; --line: #2a2b2f; --fg: #e9e9e6; --mute: #8b8c90;
+    --accent: #3d8bfd; --go: #1fae5b; --warn: #ffb020; --over: #ff3b30;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; }
+  a { color: #8fb8ff; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  h2 { margin: 0 0 12px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--mute); font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid #36373c; border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; background: #2a2b30; }
+  .seg button.on { background: var(--accent); }
+  button {
+    background: #2a2b30; color: var(--fg); border: 1px solid #36373c; border-radius: 7px;
+    padding: 9px 13px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  button:hover { filter: brightness(1.15); }
+  button.small { padding: 5px 9px; font-size: 12px; }
+  select, input[type=text], input[type=number] {
+    background: #0c0d0e; color: var(--fg); border: 1px solid #36373c; border-radius: 7px; padding: 8px 10px; font: inherit;
+  }
+  input[type=color] { width: 44px; height: 34px; padding: 2px; background: #0c0d0e; border: 1px solid #36373c; border-radius: 7px; }
+  label { color: var(--mute); display: flex; gap: 8px; align-items: center; }
+
+  .main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .main { grid-template-columns: 1fr; } }
+
+  .deck { background: #050506; border-radius: 18px; padding: 18px; display: grid; gap: 12px; justify-content: center; }
+  .key {
+    width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; cursor: pointer; position: relative;
+    border: 2px solid transparent; background: #111214; padding: 0; max-width: 110px;
+  }
+  .key img { width: 100%; height: 100%; display: block; }
+  .key.sel { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(61,139,253,.3); }
+  .key .n { position: absolute; top: 4px; left: 6px; font-size: 10px; color: #666; font-weight: 600; }
+
+  .steps { margin: 0; padding-left: 20px; }
+  .steps li { margin: 6px 0; }
+  code { font-family: ui-monospace, Menlo, monospace; color: #cfe1ff; background: #0c0d0e; padding: 2px 6px; border-radius: 4px; word-break: break-all; }
+  .field { display: grid; grid-template-columns: 130px 1fr auto; gap: 8px; align-items: center; margin: 8px 0; }
+  .field .v { min-width: 0; }
+  .muted { color: var(--mute); }
+  .ok { color: var(--go); } .bad { color: var(--over); }
+  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #333; padding: 8px 14px; border-radius: 6px; opacity: 0; transition: opacity .2s; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Stream Deck setup</h1>
+    <a href="/control" onclick="if (window.opener) { window.close(); return false; }">← Back to control panel</a>
+  </header>
+
+  <section>
+    <div class="row" style="gap:18px">
+      <div>
+        <h2>How is your Stream Deck connected?</h2>
+        <div class="seg" id="modeSeg">
+          <button data-mode="streamdeck">Stream Deck app (no Companion)</button>
+          <button data-mode="companion">Bitfocus Companion</button>
+        </div>
+      </div>
+      <div>
+        <h2>Model</h2>
+        <select id="sizeSel"></select>
+      </div>
+      <div>
+        <h2>Timer address</h2>
+        <select id="baseSel"></select>
+      </div>
+      <div style="margin-left:auto;align-self:end">
+        <button id="resetLayout" class="small">Reset layout</button>
+      </div>
+    </div>
+    <p class="muted" id="baseNote" style="margin:10px 0 0"></p>
+  </section>
+
+  <div class="main">
+    <section>
+      <h2>Your keys — click one to set it up</h2>
+      <div class="deck" id="deck"></div>
+    </section>
+
+    <section id="detail">
+      <h2 id="detailTitle">Key</h2>
+      <div class="field"><span class="muted">Does</span><select id="actionSel" class="v"></select><span></span></div>
+      <div id="params"></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+      <div id="howto"></div>
+      <div class="row" style="margin-top:14px">
+        <button id="testBtn">Test this key now</button>
+        <button id="iconBtn">Download icon</button>
+      </div>
+    </section>
+  </div>
+
+  <section>
+    <h2 id="setupTitle">One-time setup</h2>
+    <div id="setup"></div>
+  </section>
+</div>
+<div id="toast"></div>
+
+<script src="/timer.js"></script>
+<script src="/deck.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const { ACTIONS, SIZES, LAYOUTS, iconSvg, keyIcon, keyPath, defaultParams } = Deck;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  let cfg = { mode: 'streamdeck', size: 15, base: '', keys: clone(LAYOUTS[15]) };
+  let info = { urls: [], network: false, companion: {} };
+  let sel = 0;
+
+  // ---------- config load / save ----------
+  async function load() {
+    try {
+      const saved = await fetch('/deck-config').then((r) => r.json());
+      if (saved && Array.isArray(saved.keys) && SIZES[saved.size]) cfg = { ...cfg, ...saved };
+    } catch (_) {}
+    try { info = await fetch('/api/info').then((r) => r.json()); } catch (_) {}
+    renderAll();
+  }
+  let saveT;
+  function save() {
+    clearTimeout(saveT);
+    saveT = setTimeout(() => fetch('/deck-config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) }), 300);
+  }
+
+  const base = () => cfg.base && [location.origin, ...info.urls].includes(cfg.base) ? cfg.base : location.origin;
+  const fullUrl = (key) => { const p = keyPath(key); return p ? base() + p : null; };
+
+  // ---------- rendering ----------
+  function svgUrl(key, live) {
+    const spec = keyIcon(key);
+    if (live && ACTIONS[key.action] && ACTIONS[key.action].live) spec.live = live;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg(spec));
+  }
+
+  function renderTop() {
+    document.querySelectorAll('#modeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === cfg.mode));
+    $('sizeSel').innerHTML = Object.entries(SIZES).map(([n, s]) => `<option value="${n}" ${+n === +cfg.size ? 'selected' : ''}>${s.name}</option>`).join('');
+    const bases = [location.origin, ...info.urls];
+    $('baseSel').innerHTML = bases.map((u) => `<option ${u === base() ? 'selected' : ''}>${u}</option>`).join('');
+    $('baseNote').innerHTML = info.network
+      ? 'If the Stream Deck / Companion is on <b>another computer</b>, pick the address with this computer\'s IP (not 127.0.0.1).'
+      : 'The Stream Deck / Companion must run on <b>this computer</b>. If it runs on another PC, turn on <b>Network → Allow control from other computers</b> in the app menu (or start with <code>HOST=0.0.0.0 npm start</code>).';
+  }
+
+  function renderDeck() {
+    const s = SIZES[cfg.size];
+    $('deck').style.gridTemplateColumns = `repeat(${s.cols}, minmax(0, 110px))`;
+    $('deck').innerHTML = cfg.keys.map((k, i) =>
+      `<button class="key ${i === sel ? 'sel' : ''}" data-i="${i}" title="${ACTIONS[k.action] ? ACTIONS[k.action].name : ''}"><img alt="" src="${svgUrl(k)}"><span class="n">${i + 1}</span></button>`
+    ).join('');
+  }
+
+  function renderDetail() {
+    const k = cfg.keys[sel];
+    const a = ACTIONS[k.action] || ACTIONS.none;
+    $('detailTitle').textContent = `Key ${sel + 1}`;
+    $('actionSel').innerHTML = Object.entries(ACTIONS).map(([id, x]) => `<option value="${id}" ${id === k.action ? 'selected' : ''}>${x.name}</option>`).join('');
+    const p = { ...defaultParams(k.action), ...(k.params || {}) };
+    $('params').innerHTML = (a.params || []).map((d) => {
+      const v = p[d.key];
+      const input = d.type === 'checkbox'
+        ? `<input type="checkbox" data-p="${d.key}" ${v ? 'checked' : ''}>`
+        : `<input type="${d.type}" class="v" data-p="${d.key}" value="${String(v ?? '').replace(/"/g, '&quot;')}">`;
+      return `<div class="field"><span class="muted">${d.label}</span>${input}<span></span></div>`;
+    }).join('');
+    $('howto').innerHTML = howTo(k);
+    $('testBtn').disabled = !keyPath(k) || a.live;
+    $('iconBtn').disabled = k.action === 'none';
+  }
+
+  function copyRow(label, value) {
+    return `<div class="field"><span class="muted">${label}</span><code class="v">${value}</code><button class="small" data-copy="${value.replace(/"/g, '&quot;')}">Copy</button></div>`;
+  }
+
+  // per-key instructions for the chosen mode
+  function howTo(k) {
+    const a = ACTIONS[k.action] || ACTIONS.none;
+    if (k.action === 'none') return '<p class="muted">Empty key — nothing to set up.</p>';
+    const url = fullUrl(k);
+    if (cfg.mode === 'companion') {
+      if (a.live) {
+        return `<p><b>In Companion, on this button:</b></p>` +
+          copyRow('Button text', '$(custom:timer_remaining)') +
+          `<p class="muted">No press action needed. Needs “Live time on buttons” in the setup below.
+           Other values: <code>$(custom:timer_status)</code> <code>$(custom:timer_phase)</code> <code>$(custom:timer_message)</code></p>`;
+      }
+      return `<p><b>In Companion, on this button:</b> add a <b>press action</b> → <b>Generic: HTTP Requests → GET</b></p>` +
+        copyRow('URL', url) +
+        `<p class="muted">Leave the connection's Base URL empty, or if you set it to <code>${base()}</code>, use only <code>${keyPath(k)}</code>.</p>`;
+    }
+    if (a.live) {
+      return `<p><b>In the Stream Deck app:</b> drag <b>API Ticker → API Ticker</b> onto this key.</p>` +
+        copyRow('API URL', url) +
+        `<p class="muted">Set refresh to 1 second. It shows the remaining time on the key.</p>`;
+    }
+    return `<p><b>In the Stream Deck app:</b> drag <b>API Ticker → API Request</b> onto this key, Method <b>GET</b>.</p>` +
+      copyRow('URL', url);
+  }
+
+  function renderSetup() {
+    const c = info.companion || {};
+    if (cfg.mode === 'companion') {
+      $('setupTitle').textContent = 'One-time setup — Bitfocus Companion';
+      $('setup').innerHTML = `
+        <ol class="steps">
+          <li>In Companion → <b>Connections</b>, add <b>Generic: HTTP Requests</b> (Base URL can stay empty).</li>
+          <li>Click each key above and copy its URL into a <b>GET</b> press action on the matching Companion button.</li>
+          <li>Icons: click <b>Download icon</b> and set it as the button's PNG (Style → PNG), or just type a button text.</li>
+          <li><b>Live time on buttons</b> (optional): in Companion → <b>Variables → Custom Variables</b>, create
+            <code>timer_remaining</code>, <code>timer_status</code>, <code>timer_phase</code>, <code>timer_duration</code>, <code>timer_message</code>.
+            Then enter Companion's address here:
+            <form class="row" id="companionForm" style="margin:8px 0">
+              <input type="text" id="companionInput" style="flex:1;min-width:260px" placeholder="http://127.0.0.1:8000 (Companion's web address)" value="${(c.url || '').replace(/"/g, '&quot;')}">
+              <button type="submit">Save</button>
+              <button type="button" id="companionOff" class="small">Turn off</button>
+            </form>
+            <div id="companionStatus">${companionStatus(c)}</div>
+          </li>
+        </ol>`;
+      $('companionForm').onsubmit = (e) => {
+        e.preventDefault();
+        Timer.send('settings', { companion: $('companionInput').value.trim() }).then((r) => { toast(r.ok ? 'Saved' : r.error); refreshInfo(); });
+      };
+      $('companionOff').onclick = () => Timer.send('settings', { companion: '' }).then(() => { toast('Live time off'); refreshInfo(); });
+    } else {
+      $('setupTitle').textContent = 'One-time setup — Stream Deck app';
+      $('setup').innerHTML = `
+        <ol class="steps">
+          <li>In the Stream Deck app open the <b>Store</b> and install <b>API Ticker</b> by BarRaider (free).</li>
+          <li>Click each key above and follow its steps: drag the action onto the same key in the Stream Deck app and paste the URL.</li>
+          <li>Icons: click <b>Download icon</b>, then in the Stream Deck app click the key's image → <b>Set from File…</b>. Clear the key's title.</li>
+          <li>The timer app must be open for the keys to work.</li>
+        </ol>`;
+    }
+  }
+  function companionStatus(c) {
+    if (!c.url) return '<span class="muted">Off — buttons still work, they just don\'t show the live time.</span>';
+    if (c.ok) return '<span class="ok">● Sending live time to Companion</span>';
+    if (c.ok === false) return `<span class="bad">● ${c.error}</span>`;
+    return '<span class="muted">Connecting…</span>';
+  }
+  async function refreshInfo() {
+    try { info = await fetch('/api/info').then((r) => r.json()); } catch (_) { return; }
+    if ($('companionStatus')) $('companionStatus').innerHTML = companionStatus(info.companion || {});
+  }
+  setInterval(refreshInfo, 2000);
+
+  function renderAll() { renderTop(); renderDeck(); renderDetail(); renderSetup(); }
+
+  // ---------- events ----------
+  $('modeSeg').onclick = (e) => { const m = e.target.dataset.mode; if (!m) return; cfg.mode = m; save(); renderAll(); };
+  $('sizeSel').onchange = () => {
+    const n = +$('sizeSel').value;
+    const keys = cfg.keys.slice(0, n);
+    for (let i = keys.length; i < n; i++) keys.push(clone(LAYOUTS[n][i] || { action: 'none', params: {} }));
+    cfg.size = n; cfg.keys = keys; sel = Math.min(sel, n - 1); save(); renderAll();
+  };
+  $('baseSel').onchange = () => { cfg.base = $('baseSel').value; save(); renderDetail(); };
+  $('resetLayout').onclick = () => {
+    if (!confirm('Put all keys back to the default layout?')) return;
+    cfg.keys = clone(LAYOUTS[cfg.size]); sel = 0; save(); renderAll();
+  };
+  $('deck').onclick = (e) => { const b = e.target.closest('.key'); if (!b) return; sel = +b.dataset.i; renderDeck(); renderDetail(); };
+  $('actionSel').onchange = () => { cfg.keys[sel] = { action: $('actionSel').value, params: defaultParams($('actionSel').value) }; save(); renderDeck(); renderDetail(); };
+  $('params').oninput = (e) => {
+    const k = e.target.dataset.p; if (!k) return;
+    const k0 = cfg.keys[sel];
+    k0.params = { ...defaultParams(k0.action), ...(k0.params || {}), [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value };
+    save(); renderDeck(); $('howto').innerHTML = howTo(k0);
+  };
+  document.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-copy]'); if (!c) return;
+    navigator.clipboard.writeText(c.dataset.copy).then(() => toast('Copied'));
+  });
+  $('testBtn').onclick = () => {
+    const p = keyPath(cfg.keys[sel]); if (!p) return;
+    fetch(p, { method: 'POST' }).then((r) => r.json()).then((r) => toast(r.ok ? `Sent — timer ${r.remaining}` : r.error));
+  };
+  $('iconBtn').onclick = () => {
+    const k = cfg.keys[sel];
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = 288;
+      c.getContext('2d').drawImage(img, 0, 0, 288, 288);
+      c.toBlob((blob) => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `key-${String(sel + 1).padStart(2, '0')}-${k.action}.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      }, 'image/png');
+    };
+    img.src = svgUrl(k);
+  };
+  function toast(t) { $('toast').textContent = t; $('toast').style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').style.opacity = 0, 1500); }
+
+  // live preview of the "remaining" keys
+  Timer.connect();
+  setInterval(() => {
+    if (!Timer.state) return;
+    const txt = Timer.fmt(Timer.remaining(), Timer.state.overtime, false);
+    document.querySelectorAll('#deck .key').forEach((b) => {
+      const k = cfg.keys[+b.dataset.i];
+      if (k && ACTIONS[k.action] && ACTIONS[k.action].live) b.querySelector('img').src = svgUrl(k, txt);
+    });
+  }, 500);
+
+  load();
+</script>
+</body>
+</html>

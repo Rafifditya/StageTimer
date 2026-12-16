@@ -6,3 +6,4 @@ release/*.zip
 .claude/
 .DS_Store
 release/*.exe
+deck-config.json
