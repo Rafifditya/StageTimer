@@ -28,6 +28,16 @@ function png(name, svg, size) {
   return `imgs/${name}`;
 }
 
+// the app icon (build/icon.png, rendered by tools/render-icon.js) at size and 2x
+function appIcon(name, size) {
+  for (const [suffix, px] of [['', size], ['@2x', size * 2]]) {
+    const out = path.join(DIR, 'imgs', `${name}${suffix}.png`);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    execFileSync('sips', ['-z', String(px), String(px), path.join(ROOT, 'build', 'icon.png'), '--out', out], { stdio: 'ignore' });
+  }
+  return `imgs/${name}`;
+}
+
 // small white glyph on a transparent background, for the Stream Deck app's action list
 function listSvg(id) {
   const W = Deck.C.white;
@@ -66,7 +76,7 @@ const manifest = {
   CodePath: 'plugin.html',
   Category: 'Stage Timer',
   CategoryIcon: png('category', listSvg('remaining'), 28),
-  Icon: png('plugin', fs.readFileSync(path.join(ROOT, 'build', 'icon.svg'), 'utf8'), 144), // same as the app icon
+  Icon: appIcon('plugin', 144), // same as the app icon
   URL: 'https://github.com/Rafifditya/StageTimer',
   OS: [{ Platform: 'mac', MinimumVersion: '10.15' }, { Platform: 'windows', MinimumVersion: '10' }],
   Software: { MinimumVersion: '5.0' },

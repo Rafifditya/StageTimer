@@ -1,7 +1,7 @@
 {
   "name": "stage-timer",
   "productName": "Stage Timer",
-  "version": "1.3.9",
+  "version": "1.3.10",
   "description": "Countdown timer for an extended monitor, controllable from Stream Deck",
   "main": "electron/main.js",
   "scripts": {
@@ -13,7 +13,8 @@
     "dist:win": "electron-builder --win",
     "dist": "npm run html && npm run plugin && electron-builder --mac --win",
     "release": "bash tools/release.sh",
-    "plugin": "node tools/build-plugin.js"
+    "plugin": "node tools/build-plugin.js",
+    "icon": "electron tools/render-icon.js"
   },
   "license": "MIT",
   "devDependencies": {

@@ -1,129 +1,100 @@
+<div align="center">
+
+<img src="docs/icon.png" width="128" alt="Stage Timer icon">
+
 # Stage Timer
 
-A countdown timer you show fullscreen on an extended monitor and control from a Stream Deck.
-Three ways to use it:
+**A clean, big countdown for the stage, shown fullscreen on a second monitor and controlled from your Stream Deck.**
 
-| Version | File | Stream Deck control | Install |
-|---|---|---|---|
-| **Desktop app** (recommended) | `Stage-Timer-macOS.zip` (Mac) · `Stage-Timer-Windows-Setup.exe` (Windows) | Our Stream Deck plugin, Companion, or URLs | Mac: unzip · Windows: installer |
-| **Single HTML file** | [`dist/Stage-Timer.html`](dist/Stage-Timer.html) in this repo | Hotkeys (timer window must have focus) | none — open in Chrome/Edge/Firefox |
-| Node server (dev) | `npm start` | URLs | Node.js |
+[![Latest release](https://img.shields.io/github/v/release/Rafifditya/StageTimer?label=download&color=18c46a)](https://github.com/Rafifditya/StageTimer/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Rafifditya/StageTimer/total?color=3a7bd5)](https://github.com/Rafifditya/StageTimer/releases)
+![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555)
+![Stream Deck](https://img.shields.io/badge/Stream%20Deck-plugin-ff9f1c)
 
-## Desktop app
+[**Download**](https://github.com/Rafifditya/StageTimer/releases/latest) · [Stream Deck](#-stream-deck) · [Companion](#-bitfocus-companion) · [Button URLs](#-button-urls-http-api) · [Build](#-building-from-source)
 
-Download from the [latest release](https://github.com/Rafifditya/StageTimer/releases/latest).
+<br>
 
-- **Windows:** run `Stage-Timer-Windows-Setup.exe`. If SmartScreen says "Windows protected your PC",
-  click *More info → Run anyway* (the app isn't code-signed). It installs into *Program Files*, adds *Stage Timer*
-  to the Start menu and desktop, and can be removed from *Settings → Apps*.
-- **Mac:** double-click `Stage-Timer-macOS.zip` to unzip, drag *Stage Timer* to Applications. First launch: right-click the app → *Open* → *Open*
-  (the app isn't notarized). If macOS says it is "damaged", run `xattr -cr "/Applications/Stage Timer.app"` once.
+<img src="docs/display.png" width="820" alt="Display: current time on top, countdown below">
 
-The control window opens; if an extended monitor is connected the display goes fullscreen on it
-automatically. **Display** menu: choose which screen shows the timer, toggle fullscreen, close it.
-Stream Deck URLs are the same as below (`http://127.0.0.1:7070/api/...`). Only one copy can run at a
-time — close `npm start` first if you use it.
+</div>
 
-**Updates.** Windows: the app checks GitHub releases on start, downloads a new version in the background and asks
-to restart (or installs it when you close the app). Mac: the app says when a new version is out and opens the
-download page (self-updating needs a paid Apple signing certificate). Either: *Help → Check for updates*.
+## ✨ Features
 
-## Single HTML file
+- **Huge, readable countdown** on an extended monitor: `MM:SS` under an hour, `HH:MM:SS` above (frames optional)
+- **Colours that warn the speaker**: white, then **amber** near the end (default 1:00), then **red** counting into overtime
+- **Current time and date** on top, or as a big clock, or in a corner
+- **Messages to the speaker** (“Wrap up”, “5 minutes left”…), **flash**, and **blackout**
+- **Quick add** +5 / +10 / +15 / +30 / +45 / +60 min and preset times
+- **Stream Deck plugin** with live keys, **Bitfocus Companion** support, or plain HTTP URLs
+- Any background / text colour (chroma green for video works)
+- Timer keeps running if a window is closed or refreshed; settings are remembered
+- Windows installer **updates itself**; portable and Mac versions tell you when an update is out
 
-Open `dist/Stage-Timer.html` → click **Open display window** (allow pop-ups if asked) → drag that window to the
-extended monitor → press **F** for fullscreen. In the Stream Deck app use the built-in **Hotkey** action:
+<div align="center">
+<img src="docs/display-warning.png" width="400" alt="Amber countdown with a message">
+&nbsp;
+<img src="docs/control.png" width="260" alt="Control panel">
+</div>
 
-| Key | Action | Key | Action |
-|---|---|---|---|
-| Space | Start / pause | 1 / 2 / 3 / 4 / 5 | Set 5 / 10 / 15 / 30 / 60 min |
-| R | Reset | 0 | Set 00:00:00 |
-| ↑ / ↓ | ±1 min | M / X | "Wrap up" message / clear |
-| → / ← | ±10 s | L | Flash |
-| B | Blackout | C | Clock |
+## 📥 Download
 
-Hotkeys go to whichever window is focused — click the display (or the control window) once and leave it focused.
-Settings are kept in the browser between uses.
+Get the files from the **[latest release](https://github.com/Rafifditya/StageTimer/releases/latest)**:
 
-## Building
+| File | What it is |
+|---|---|
+| `Stage-Timer-Windows-Setup.exe` | **Windows**: installs to Program Files, Start menu entry, updates itself |
+| `Stage-Timer-Windows-Portable.zip` | **Windows, no install**: unzip anywhere (even a USB stick) and run `Stage Timer.exe` |
+| `Stage-Timer-macOS.zip` | **Mac** (Intel and Apple Silicon): unzip, drag to Applications |
+| `Stage-Timer.streamDeckPlugin` | **Stream Deck plugin**: double-click to install |
 
-```bash
-npm install
-npm run app        # run the desktop app without packaging
-npm run html       # -> dist/Stage-Timer.html
-npm run dist:mac   # -> dist/mac-universal/Stage Timer.app (Intel + Apple Silicon)
-npm run plugin     # -> dist/Stage-Timer.streamDeckPlugin (Stream Deck plugin, needs macOS to build)
-npm run dist:win   # -> dist/Stage-Timer-Windows-Setup.exe + latest.yml (installer + update info)
-npm run release    # all of the above, packaged into release/
-```
+<details>
+<summary><b>First launch warnings (the app isn't code-signed)</b></summary>
 
-Releasing a new version: bump `version` in `package.json`, then
+- **Windows**: if SmartScreen says “Windows protected your PC”, click **More info → Run anyway**.
+- **Mac**: right-click the app → **Open** → **Open**. If macOS says it is “damaged”, run once in Terminal:
+  ```bash
+  xattr -cr "/Applications/Stage Timer.app"
+  ```
+</details>
 
-```bash
-npm run release     # -> release/: Stage-Timer-macOS.zip, Stage-Timer-Windows-Setup.exe, Stage-Timer-Windows-Portable.zip, Stage-Timer.streamDeckPlugin
-gh release create v1.3.9 release/Stage-Timer-macOS.zip release/Stage-Timer-Windows-Setup.exe release/Stage-Timer-Windows-Portable.zip release/Stage-Timer.streamDeckPlugin
-git add update/latest.yml && git commit -m "Update feed 1.3.9" && git push   # after the release is up
-```
+## 🚀 Quick start
 
-The Windows updater reads `update/latest.yml` from the `main` branch (not from the release), which points at the
-new installer. Push it only after the release exists, so nobody is sent to a file that isn't there yet.
+1. Open **Stage Timer**. The control panel opens, and if a second monitor is connected, the timer goes fullscreen there.
+2. Click a time (or **+5**, **+10**…) and press **Start**.
+3. Choose the screen in the **Display** menu; turn things on and off in **Display settings**.
 
-## Run as a Node server
+Keyboard in the control panel: `Space` start/pause · `R` reset · `↑`/`↓` ±1 min · `→`/`←` ±10 s · `B` blackout · `F` flash
 
-```bash
-npm start
-```
+## 🎛 Stream Deck
 
-Then open:
+1. Install `Stage-Timer.streamDeckPlugin` (or in the app: **Help → Install Stream Deck plugin**).
+2. A **Stage Timer** category appears in the Stream Deck app. Drag actions onto keys:
+   Start/pause, Start, Pause, Reset, Set time, Add time, Remove time, **Remaining time (live)**,
+   Message, Clear message, Flash, Blackout, Current time, Background colour.
+3. Keys show icons, and the live key counts down and turns amber / red.
 
-| Page | URL | What for |
-|---|---|---|
-| Control panel | http://127.0.0.1:7070/control | Operator screen (your main monitor) |
-| Display | http://127.0.0.1:7070/display | Drag this window to the extended monitor, press **F** (or double-click) for fullscreen |
+Stage Timer must be open (installed or portable, either works). Timer on another computer? Set **Timer address**
+(e.g. `http://192.168.1.20:7070`) in any Stage Timer key once, and turn on **Network → Allow control from other computers** in the app.
 
-The timer runs on the server, so any number of display/control windows stay in sync, and a
-display refresh never loses time. State is saved to `.timer-state.json`.
+**Setup helper:** **Help → Stream Deck / Companion setup** shows your Stream Deck model, lets you choose what each key does, and gives you the steps and icons for each key.
 
-Options: `PORT=8080 npm start`. To let another computer on the network show the display
-(or control it), run `HOST=0.0.0.0 npm start` — note that anyone on that network can then
-control the timer.
+<div align="center"><img src="docs/streamdeck-setup.png" width="760" alt="Stream Deck setup page"></div>
 
-## Stream Deck setup
+## 🔌 Bitfocus Companion
 
-The easiest way: open **http://127.0.0.1:7070/streamdeck** (control panel → *Open Stream Deck setup*, or the
-app's *Help* menu). Pick **Stream Deck app** or **Bitfocus Companion** and your model; it shows your key layout,
-lets you choose what each key does (saved), and gives each key's exact steps, URL and icon download.
+1. Companion → **Connections** → add **Generic: HTTP Requests**.
+2. On each button add a press action **GET** with a URL from [Button URLs](#-button-urls-http-api).
+3. *Live time on buttons (optional)*: in Companion create the custom variables `timer_remaining`, `timer_status`,
+   `timer_phase`, `timer_duration`, `timer_message`. Then in Stage Timer, under **Stream Deck & Companion**, enter Companion's address
+   (default port 8000: `127.0.0.1:8000`, or just `8000`). Use `$(custom:timer_remaining)` as button text.
 
-### Stream Deck app — our plugin (recommended)
+## 🔗 Button URLs (HTTP API)
 
-Install `Stage-Timer.streamDeckPlugin` (desktop app: *Help → Install Stream Deck plugin*, or double-click the file).
-A **Stage Timer** category appears in the Stream Deck app with Start/pause, Start, Pause, Reset, Set time, Add time,
-Remove time, Show remaining time (live), Message, Clear message, Flash, Blackout, Current time and Background colour.
-Drag them onto keys and set the time / message in the panel below. Keys get the same icons as the setup page;
-the live key counts down and turns amber / red. If the timer runs on another computer, set *Timer address*
-(e.g. `http://192.168.1.20:7070`) in any Stage Timer key once. Source: `streamdeck-plugin/`, built by `tools/build-plugin.js`.
+Works with Companion, BarRaider's *API Ticker* / *Web Requests* Stream Deck plugins, or anything that can open a URL.
 
-### With Bitfocus Companion
-
-1. Companion → *Connections* → add **Generic: HTTP Requests**.
-2. On each button add a press action **GET** with a URL from the table below.
-3. Live time on buttons (optional): create the custom variables `timer_remaining`, `timer_status`,
-   `timer_phase`, `timer_duration`, `timer_message` in Companion, then enter Companion's address
-   (Companion's default port is 8000: `127.0.0.1:8000`, `192.168.1.20`, or just `8000` all work) on the setup page
-   or with `/api/settings?companion=127.0.0.1:8000`.
-   The timer pushes the values (Companion 3 API, `POST /api/custom-variable/<name>/value`).
-   Use `$(custom:timer_remaining)` as button text.
-4. Companion on another computer: in the desktop app turn on *Network → Allow control from other computers*
-   (or `HOST=0.0.0.0 npm start`) and use this computer's IP address instead of `localhost`.
-
-### Stream Deck app without our plugin
-
-Stream Deck buttons send an HTTP request to the timer. Use one of:
-
-- **"API Request"** action from BarRaider's *API Ticker* plugin, or the **"Web Requests"** plugin
-  (both free in the Stream Deck Store) — set method to `GET` or `POST` and paste the URL.
-- **Bitfocus Companion** — *Generic HTTP* connection, action "GET" with the URL.
-
-Avoid the built-in **Website** action: it opens a browser tab for every press.
+<details>
+<summary><b>All URLs</b></summary>
 
 | Button | URL |
 |---|---|
@@ -154,7 +125,7 @@ The display shows `MM:SS` when the time is set under an hour and `HH:MM:SS` othe
 `/api/settings?frames=1` (`frames=0` to hide). Frame rate defaults to 25 fps: `/api/settings?fps=30`. `/api/remaining` returns `HH:MM:SS` (add `?frames=1` for frames).
 `s=` is seconds, `m=` is minutes.
 
-### Suggested layout (15-key Stream Deck) + icons
+#### Suggested 15-key layout
 
 Ready-made 288×288 icons are in `streamdeck-icons/`. File numbers match the key positions:
 
@@ -171,7 +142,7 @@ square in the settings panel → **Set from File…** → pick the PNG. Clear th
 since the label is already in the image. Edit `tools/make-icons.js` and run
 `npm run icons` to change colours, labels or add more (macOS).
 
-### Other settings
+#### Other settings
 
 `/api/settings?warn=1:00` — turn amber at 1 minute left  
 `/api/settings?overtime=0` — stop at 00:00 instead of counting up `+00:12` in red  
@@ -179,7 +150,58 @@ since the label is already in the image. Edit `tools/make-icons.js` and run
 `/api/settings?fg=ffffff` — text colour  
 `/api/settings?clock24=0&clockseconds=0` — current time as 2:05 PM instead of 14:05:09  
 `/api/settings?title=Session%201` — small title in the top-left of the display
+</details>
 
-## Keyboard (control panel)
+## 🌐 Single HTML file (no app)
 
-Space start/pause · R reset · ↑/↓ ±1 min · →/← ±10 s · B blackout · F flash
+Open [`dist/Stage-Timer.html`](dist/Stage-Timer.html) in Chrome / Edge / Firefox → **Open display window** → drag it to
+the second screen → press **F**. Control it with the Stream Deck **Hotkey** action:
+
+| Key | Action | Key | Action |
+|---|---|---|---|
+| Space | Start / pause | 1 – 5 | Set 5 / 10 / 15 / 30 / 60 min |
+| R | Reset | 0 | Set 00:00 |
+| ↑ / ↓ | ±1 min | M / X | “Wrap up” message / clear |
+| → / ← | ±10 s | L | Flash |
+| B | Blackout | C | Clock |
+
+Hotkeys go to the focused window, so click the display once and leave it focused.
+
+## 🛠 Building from source
+
+```bash
+npm install
+npm run app        # run the desktop app
+npm start          # or just the server: http://127.0.0.1:7070/control and /display
+npm run release    # build everything into release/ (macOS: Mac app, Windows installer + portable, plugin)
+```
+
+<details>
+<summary><b>More build commands and releasing</b></summary>
+
+```bash
+npm run html       # -> dist/Stage-Timer.html
+npm run plugin     # -> dist/Stage-Timer.streamDeckPlugin
+npm run dist:mac   # -> dist/mac-universal/Stage Timer.app
+npm run dist:win   # -> dist/Stage-Timer-Windows-Setup.exe
+npm run icon       # build/icon.svg -> build/icon.png (app, installer and plugin icon)
+npm run icons      # Stream Deck key icons in streamdeck-icons/
+npx electron tools/screenshots.js   # README screenshots in docs/
+```
+
+Releasing: bump `version` in `package.json`, then
+
+```bash
+npm run release
+gh release create vX.Y.Z release/Stage-Timer-macOS.zip release/Stage-Timer-Windows-Setup.exe release/Stage-Timer-Windows-Portable.zip release/Stage-Timer.streamDeckPlugin
+git add update/latest.yml && git commit -m "Update feed X.Y.Z" && git push   # only after the release is up
+```
+
+The Windows updater reads `update/latest.yml` from `main`, which points at the new installer.
+
+Server options: `PORT=8080 npm start`; `HOST=0.0.0.0 npm start` lets other computers on the network show or control the timer.
+</details>
+
+---
+
+<div align="center"><sub>Made for people who run stages, churches, conferences and live streams.</sub></div>
