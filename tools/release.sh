@@ -2,6 +2,7 @@
 # Builds everything and puts the three release downloads in release/:
 #   Stage-Timer-macOS.zip           Mac app (unzip, drag to Applications)
 #   Stage-Timer-Windows-Setup.exe   Windows installer (Program Files, Start menu, self-updating)
+#   Stage-Timer-Windows-Portable.zip Windows, no install: unzip anywhere and run Stage Timer.exe
 #   Stage-Timer.streamDeckPlugin    Stream Deck plugin (double-click to install)
 # and writes update/latest.yml — the Windows updater reads it from the repo (main branch),
 # so it is not a release download. Commit + push it AFTER the GitHub release is published.
@@ -31,6 +32,11 @@ ditto -c -k --sequesterRsrc --keepParent "../dist/mac-universal/Stage Timer.app"
 # Windows installer
 cp ../dist/Stage-Timer-Windows-Setup.exe .
 
+# Windows portable: the unpacked app in a "Stage Timer" folder
+rm -rf "$TMPDIR/st-portable" && mkdir -p "$TMPDIR/st-portable" && cp -R ../dist/win-unpacked "$TMPDIR/st-portable/Stage Timer"
+rm -f "$TMPDIR/st-portable/Stage Timer/resources/app-update.yml"   # portable copies don't self-update
+( cd "$TMPDIR/st-portable" && zip -qr -9 - "Stage Timer" ) > Stage-Timer-Windows-Portable.zip
+
 # Stream Deck plugin
 cp ../dist/Stage-Timer.streamDeckPlugin .
 
@@ -40,6 +46,6 @@ URL="https://github.com/$REPO/releases/download/v$VERSION/Stage-Timer-Windows-Se
 sed -E "s#^(  - url: |path: )Stage-Timer-Windows-Setup.exe#\1$URL#" ../dist/latest.yml > ../update/latest.yml
 grep -q "$URL" ../update/latest.yml || { echo "could not write update/latest.yml"; exit 1; }
 
-for z in Stage-Timer-macOS.zip Stage-Timer.streamDeckPlugin; do unzip -tq "$z"; done
+for z in Stage-Timer-macOS.zip Stage-Timer-Windows-Portable.zip Stage-Timer.streamDeckPlugin; do unzip -tq "$z"; done
 ls -lh Stage-Timer*
 echo "update/latest.yml -> $URL"

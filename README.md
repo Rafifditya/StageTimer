@@ -59,9 +59,9 @@ npm run release    # all of the above, packaged into release/
 Releasing a new version: bump `version` in `package.json`, then
 
 ```bash
-npm run release     # -> release/: Stage-Timer-macOS.zip, Stage-Timer-Windows-Setup.exe, Stage-Timer.streamDeckPlugin
-gh release create v1.3.6 release/Stage-Timer-macOS.zip release/Stage-Timer-Windows-Setup.exe release/Stage-Timer.streamDeckPlugin
-git add update/latest.yml && git commit -m "Update feed 1.3.6" && git push   # after the release is up
+npm run release     # -> release/: Stage-Timer-macOS.zip, Stage-Timer-Windows-Setup.exe, Stage-Timer-Windows-Portable.zip, Stage-Timer.streamDeckPlugin
+gh release create v1.3.9 release/Stage-Timer-macOS.zip release/Stage-Timer-Windows-Setup.exe release/Stage-Timer-Windows-Portable.zip release/Stage-Timer.streamDeckPlugin
+git add update/latest.yml && git commit -m "Update feed 1.3.9" && git push   # after the release is up
 ```
 
 The Windows updater reads `update/latest.yml` from the `main` branch (not from the release), which points at the

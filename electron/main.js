@@ -96,9 +96,13 @@ const newer = (a, b) => {
   for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
   return false;
 };
+// Windows portable (zip) copy: no uninstaller next to the exe. It can't update itself,
+// so like the Mac app it just points to the download page.
+const isPortable = () => process.platform === 'win32' && app.isPackaged &&
+  !fs.existsSync(path.join(path.dirname(process.execPath), 'Uninstall Stage Timer.exe'));
 async function checkForUpdates(manual) {
   if (!app.isPackaged && !manual) return;
-  if (process.platform === 'win32' && app.isPackaged) return winUpdate(manual);
+  if (process.platform === 'win32' && app.isPackaged && !isPortable()) return winUpdate(manual);
   try {
     const r = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
     if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
@@ -109,7 +113,9 @@ async function checkForUpdates(manual) {
       const { response } = await dialog.showMessageBox({
         type: 'info', buttons: ['Download', 'Later'], defaultId: 0, cancelId: 1,
         message: `Stage Timer ${latest} is available`,
-        detail: `You have ${app.getVersion()}. Download the new version, then replace the app in Applications.`,
+        detail: `You have ${app.getVersion()}. ` + (process.platform === 'win32'
+          ? 'Download Stage-Timer-Windows-Portable.zip and unzip it over this folder (close Stage Timer first).'
+          : 'Download the new version, then replace the app in Applications.'),
       });
       if (response === 0) shell.openExternal(rel.html_url || `https://github.com/${REPO}/releases/latest`);
     } else if (manual) {
