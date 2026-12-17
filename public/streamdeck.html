@@ -116,6 +116,7 @@
 <script src="/timer.js"></script>
 <script src="/deck.js"></script>
 <script>
+  const ORIGIN = location.origin.replace('//localhost:', '//127.0.0.1:');
   const $ = (id) => document.getElementById(id);
   const { ACTIONS, SIZES, LAYOUTS, iconSvg, keyIcon, keyPath, defaultParams } = Deck;
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -139,7 +140,7 @@
     saveT = setTimeout(() => fetch('/deck-config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) }), 300);
   }
 
-  const base = () => cfg.base && [location.origin, ...info.urls].includes(cfg.base) ? cfg.base : location.origin;
+  const base = () => cfg.base && [ORIGIN, ...info.urls].includes(cfg.base) ? cfg.base : ORIGIN;
   const fullUrl = (key) => { const p = keyPath(key); return p ? base() + p : null; };
 
   // ---------- rendering ----------
@@ -152,7 +153,7 @@
   function renderTop() {
     document.querySelectorAll('#modeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === cfg.mode));
     $('sizeSel').innerHTML = Object.entries(SIZES).map(([n, s]) => `<option value="${n}" ${+n === +cfg.size ? 'selected' : ''}>${s.name}</option>`).join('');
-    const bases = [location.origin, ...info.urls];
+    const bases = [ORIGIN, ...info.urls];
     $('baseSel').innerHTML = bases.map((u) => `<option ${u === base() ? 'selected' : ''}>${u}</option>`).join('');
     $('baseNote').innerHTML = info.network
       ? 'If the Stream Deck / Companion is on <b>another computer</b>, pick the address with this computer\'s IP (not 127.0.0.1).'
@@ -227,8 +228,9 @@
             <code>timer_remaining</code>, <code>timer_status</code>, <code>timer_phase</code>, <code>timer_duration</code>, <code>timer_message</code>.
             Then enter Companion's address here:
             <form class="row" id="companionForm" style="margin:8px 0">
-              <input type="text" id="companionInput" style="flex:1;min-width:260px" placeholder="http://127.0.0.1:8000 (Companion's web address)" value="${(c.url || '').replace(/"/g, '&quot;')}">
+              <input type="text" id="companionInput" style="flex:1;min-width:260px" placeholder="Companion address, e.g. 127.0.0.1:8000 or 192.168.1.20:8000" value="${(c.url || '').replace(/"/g, '&quot;')}">
               <button type="submit">Save</button>
+              <button type="button" id="companionLocal" class="small" title="Companion on this computer, default port 8000">This computer (8000)</button>
               <button type="button" id="companionOff" class="small">Turn off</button>
             </form>
             <div id="companionStatus">${companionStatus(c)}</div>
@@ -238,6 +240,7 @@
         e.preventDefault();
         Timer.send('settings', { companion: $('companionInput').value.trim() }).then((r) => { toast(r.ok ? 'Saved' : r.error); refreshInfo(); });
       };
+      $('companionLocal').onclick = () => { $('companionInput').value = 'http://127.0.0.1:8000'; $('companionForm').requestSubmit(); };
       $('companionOff').onclick = () => Timer.send('settings', { companion: '' }).then(() => { toast('Live time off'); refreshInfo(); });
     } else {
       $('setupTitle').textContent = 'One-time setup — Stream Deck app';

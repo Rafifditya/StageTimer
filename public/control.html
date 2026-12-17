@@ -158,8 +158,9 @@
       <tr><td>Timer address</td><td id="baseUrls"></td></tr>
       <tr><td>Live time on buttons</td><td>
         <form class="row" id="companionForm" style="margin:0">
-          <input type="text" id="companionInput" placeholder="Companion address, e.g. http://127.0.0.1:8000 (leave empty = off)">
+          <input type="text" id="companionInput" placeholder="Companion address, e.g. 127.0.0.1:8000 (leave empty = off)">
           <button type="submit">Save</button>
+          <button type="button" id="companionLocal" title="Companion on this computer, default port 8000">This computer (8000)</button>
         </form>
         <div id="companionStatus" style="margin-top:6px;color:var(--mute)"></div>
       </td></tr>
@@ -184,6 +185,7 @@
 
 <script src="/timer.js"></script>
 <script>
+  const ORIGIN = location.origin.replace('//localhost:', '//127.0.0.1:');
   const $ = (id) => document.getElementById(id);
   const send = (a, p) => Timer.send(a, p);
 
@@ -257,7 +259,7 @@
   $('keysLine').innerHTML = 'Keyboard: ' + HOTKEYS.map(([, label, name]) => `<span class="kbd">${label}</span> ${name}`).join(' · ');
 
   // API cheat sheet
-  const base = location.origin;
+  const base = ORIGIN;
   const api = [
     ['Start / pause', '/api/toggle'],
     ['Start', '/api/start'], ['Pause', '/api/pause'], ['Reset', '/api/reset'],
@@ -274,11 +276,12 @@
     e.preventDefault();
     send('settings', { companion: $('companionInput').value.trim() }).then((r) => toast(r.ok ? 'Saved' : r.error));
   };
+  $('companionLocal').onclick = () => { $('companionInput').value = 'http://127.0.0.1:8000'; $('companionForm').requestSubmit(); };
   async function refreshInfo() {
     if (Timer.standalone) return;
     try {
       const info = await fetch('/api/info').then((r) => r.json());
-      const urls = [location.origin, ...info.urls];
+      const urls = [ORIGIN, ...info.urls];
       $('baseUrls').innerHTML = urls.map((u) => `<code>${u}</code>`).join(' · ') +
         (info.network
           ? '<br><span style="color:var(--mute)">Other computers on this network can reach the timer (use the IP address in Companion on another PC).</span>'

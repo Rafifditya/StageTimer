@@ -66,7 +66,13 @@ function start({
           body: v,
           signal: AbortSignal.timeout(1500),
         });
-        if (!r.ok) throw new Error(`Companion answered ${r.status} for "${k}" — create the custom variable in Companion first`);
+        if (!r.ok) {
+          throw new Error(r.status === 404
+            ? `Companion found, but the custom variable "${k}" is missing — create it in Companion → Variables → Custom Variables (Companion 3 or newer is needed)`
+            : r.status === 401 || r.status === 403
+              ? `Companion refused the request (${r.status}) — in Companion → Settings → Protocols, turn on the HTTP API`
+              : `Companion answered ${r.status} for "${k}"`);
+        }
         companion.sent[k] = v;
       }
       if (resendAll) companion.lastSent = Date.now();
@@ -75,7 +81,8 @@ function start({
       companion.error = '';
     } catch (e) {
       companion.ok = false;
-      companion.error = e.name === 'TimeoutError' ? `no answer from ${base}` : e.cause ? `cannot reach ${base}` : e.message;
+      companion.error = e.name === 'TimeoutError' ? `no answer from ${base} — is Companion running, and is the port right? (Companion's default is 8000)`
+        : e.cause ? `cannot reach ${base} — check Companion is open and its address/port (see the top of the Companion window, default 8000)` : e.message;
       companion.sent = {};
     }
   }

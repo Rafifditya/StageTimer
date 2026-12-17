@@ -133,9 +133,9 @@
         if (q.clock24 != null) state.clock24 = boolArg(q.clock24, state.clock24);
         if (q.clockseconds != null || q.clockSeconds != null) state.clockSeconds = boolArg(q.clockseconds ?? q.clockSeconds, state.clockSeconds);
         if (q.companion != null) {
-          const u = String(q.companion).trim().replace(/\/+$/, '');
-          if (u === '' || /^https?:\/\/[^\s/]+$/i.test(u)) state.companion = u;
-          else throw new Error('companion must look like http://127.0.0.1:8000');
+          const u = companionUrl(q.companion);
+          if (u == null) throw new Error('Companion address must look like 127.0.0.1:8000 or http://192.168.1.20:8000');
+          state.companion = u;
         }
         if (q.frames != null) state.showFrames = boolArg(q.frames, state.showFrames);
         if (q.fps != null) { const f = Math.round(Number(q.fps)); if (f >= 1 && f <= 120) state.fps = f; }
@@ -191,5 +191,21 @@
     return v === '1' || v === 'true' || v === 'on' || v === 'yes';
   }
 
-  return { create, defaults };
+  // Accepts "8000", "127.0.0.1", "localhost:8000", "http://pc:8000/emulator" ...
+  // Returns "http://host:port" (Companion's default port is 8000), '' for off, null if invalid.
+  function companionUrl(v) {
+    let s = String(v ?? '').trim();
+    if (s === '' || /^(off|none)$/i.test(s)) return '';
+    if (/^\d{2,5}$/.test(s)) s = '127.0.0.1:' + s;
+    if (!/^[a-z]+:\/\//i.test(s)) s = 'http://' + s;
+    let url;
+    try { url = new URL(s); } catch (_) { return null; }
+    if (!/^https?:$/.test(url.protocol) || !url.hostname) return null;
+    let host = url.hostname.toLowerCase();
+    if (host === 'localhost') host = '127.0.0.1'; // Companion listens on IPv4
+    const port = url.port || (/^https?:\/\/[^/]*:\d+/i.test(s) ? '' : '8000');
+    return `${url.protocol}//${host}${port ? ':' + port : ''}`;
+  }
+
+  return { create, defaults, companionUrl };
 });
