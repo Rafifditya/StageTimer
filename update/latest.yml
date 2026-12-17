@@ -1,7 +1,7 @@
-version: 1.3.10
+version: 1.4.0
 files:
-  - url: https://github.com/Rafifditya/StageTimer/releases/download/v1.3.10/Stage-Timer-Windows-Setup.exe
-    sha512: iXy/jZOVQ+E2O7NxDBubMiJ+kLMc3ViyzYN+V6VcgECHpwLaHXf2NJzeQqLGwMRmZ/sjdSDYD5F+oRcj3IBndQ==
-path: https://github.com/Rafifditya/StageTimer/releases/download/v1.3.10/Stage-Timer-Windows-Setup.exe
-sha512: iXy/jZOVQ+E2O7NxDBubMiJ+kLMc3ViyzYN+V6VcgECHpwLaHXf2NJzeQqLGwMRmZ/sjdSDYD5F+oRcj3IBndQ==
-releaseDate: '2026-12-17T10:40:05.488Z'
+  - url: https://github.com/Rafifditya/StageTimer/releases/download/v1.4.0/Stage-Timer-Windows-Setup.exe
+    sha512: eu8hrcL8KwWzSRqA0NsDa3NzuVlSOPiKCrjbEwkzGIypA6IH5fAnSnlPTv4loReBmRqyPbu4iYYet+9dGeFqvw==
+path: https://github.com/Rafifditya/StageTimer/releases/download/v1.4.0/Stage-Timer-Windows-Setup.exe
+sha512: eu8hrcL8KwWzSRqA0NsDa3NzuVlSOPiKCrjbEwkzGIypA6IH5fAnSnlPTv4loReBmRqyPbu4iYYet+9dGeFqvw==
+releaseDate: '2026-12-17T10:52:39.261Z'
