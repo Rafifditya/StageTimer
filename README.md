@@ -140,6 +140,7 @@ Avoid the built-in **Website** action: it opens a browser tab for every press.
 | Current time top centre / big / corner | `.../api/clock?on=1&style=top` / `style=big` / `style=corner` |
 | +5 / +10 / +15 / +30 / +45 / +60 min | `http://127.0.0.1:7070/api/add?m=5` … `?m=60` |
 | Progress bar on / off | `http://127.0.0.1:7070/api/settings?bar=1` / `?bar=0` (off by default) |
+| Always show hours on / off | `http://127.0.0.1:7070/api/settings?hours=1` / `?hours=0` (off: `MM:SS` while under an hour) |
 | Remaining time as text | `http://127.0.0.1:7070/api/remaining` |
 
 `/api/remaining` returns plain text like `00:04:59` — point the API Ticker plugin's
@@ -147,7 +148,7 @@ Avoid the built-in **Website** action: it opens a browser tab for every press.
 
 Time formats accepted by `time=`: `5:00`, `1:30:00`, `01:30:00:12` (HH:MM:SS:FF), `90` (seconds), `90s`, `5m`, `1h15m`.
 
-The display shows `HH:MM:SS`. To show frames (`HH:MM:SS:FF`), tick *Show frames* in the control panel or call
+The display shows `MM:SS` when the time is set under an hour and `HH:MM:SS` otherwise (tick *Always show hours* to keep `HH:`). To show frames (`HH:MM:SS:FF`), tick *Show frames* in the control panel or call
 `/api/settings?frames=1` (`frames=0` to hide). Frame rate defaults to 25 fps: `/api/settings?fps=30`. `/api/remaining` returns `HH:MM:SS` (add `?frames=1` for frames).
 `s=` is seconds, `m=` is minutes.
 

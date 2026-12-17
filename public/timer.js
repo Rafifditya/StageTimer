@@ -40,7 +40,10 @@
     const h = Math.floor(s / 3600); s -= h * 3600;
     const m = Math.floor(s / 60); s -= m * 60;
     const p = (n) => String(n).padStart(2, '0');
-    return (over ? '+' : '') + `${p(h)}:${p(m)}:${p(s)}` + (withFrames ? `:${p(ff)}` : '');
+    // under an hour (and set under an hour): MM:SS, unless frames or "always show hours" are on
+    const st = (state || {});
+    const hh = h > 0 || withFrames || st.alwaysHours || (st.durationMs || 0) >= 3600000 ? `${p(h)}:` : '';
+    return (over ? '+' : '') + `${hh}${p(m)}:${p(s)}` + (withFrames ? `:${p(ff)}` : '');
   }
 
   // 'ok' | 'warn' | 'over'

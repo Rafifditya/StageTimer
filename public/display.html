@@ -17,7 +17,7 @@
   body {
     font-family: "SF Pro Display", "Helvetica Neue", Inter, system-ui, sans-serif;
     display: grid;
-    grid-template-rows: auto 1fr auto auto auto;
+    grid-template-rows: auto auto 1fr auto auto auto;
     user-select: none;
   }
   header {
@@ -28,8 +28,12 @@
   }
   #title { justify-self: start; }
   #clock { justify-self: end; font-variant-numeric: tabular-nums; }
-  /* current time, top centre */
-  #topclock { justify-self: center; font-variant-numeric: tabular-nums; color: var(--fg); opacity: .8; font-size: 6vh; font-weight: 600; line-height: 1; }
+  /* current time, big on the top part of the screen (style "top") */
+  #topclock { display: none; text-align: center; padding: 0 4vw 2.5vh; border-bottom: 2px solid rgba(128,128,128,.25); }
+  body.hastopclock #topclock { display: block; }
+  body.hastopclock header { min-height: 4vh; }
+  #topclock .date { display: block; color: var(--dim); font-size: 3.2vh; font-weight: 600; letter-spacing: .02em; margin-bottom: 1vh; }
+  #topclock .t { display: block; color: var(--fg); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; font-size: min(24vh, 17vw); letter-spacing: -.01em; }
   #bigclock {
     text-align: center; padding: 0 4vw 2.5vh; color: var(--fg);
     font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1;
@@ -84,7 +88,8 @@
 </style>
 </head>
 <body class="paused">
-  <header><span id="title"></span><span id="topclock"></span><span id="clock"></span></header>
+  <header><span id="title"></span><span></span><span id="clock"></span></header>
+  <div id="topclock"><span class="date" id="topdate"></span><span class="t" id="topclockTime"></span></div>
   <main><div id="time">--:--</div></main>
   <div id="bigclock"><span class="lbl">CURRENT TIME</span><span class="t" id="bigclockTime"></span></div>
   <div id="msg"></div>
@@ -102,7 +107,7 @@
   function fit() {
     // largest font size that fits 94% of width and ~62% of height
     const b = document.body.classList;
-    const W = innerWidth * 0.94, H = innerHeight * (0.62 - (b.contains('hasmsg') ? 0.12 : 0) - (b.contains('hasbigclock') ? 0.16 : 0));
+    const W = innerWidth * 0.94, H = innerHeight * (0.62 - (b.contains('hasmsg') ? 0.12 : 0) - (b.contains('hasbigclock') ? 0.16 : 0) - (b.contains('hastopclock') ? 0.3 : 0));
     timeEl.style.fontSize = '100px';
     const w = timeEl.scrollWidth, h = timeEl.offsetHeight;
     const size = Math.min(100 * W / w, 100 * H / h);
@@ -142,7 +147,9 @@
       if (b.contains('hasbigclock') !== big) { b.toggle('hasbigclock', big); fit(); }
       const now = s.showClock ? clockText(s) : '';
       $('clock').textContent = s.showClock && s.clockStyle === 'corner' ? now : '';
-      $('topclock').textContent = top ? now : '';
+      if (b.contains('hastopclock') !== top) { b.toggle('hastopclock', top); fit(); }
+      $('topclockTime').textContent = top ? now : '';
+      $('topdate').textContent = top ? new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
       $('bigclockTime').textContent = big ? now : '';
       if ($('msg').textContent !== (s.message || '')) {
         $('msg').textContent = s.message || '';

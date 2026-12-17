@@ -156,6 +156,7 @@
     </div>
     <div class="row">
       <label><input type="checkbox" id="barInput"> Progress bar at the bottom</label>
+      <label><input type="checkbox" id="hoursInput"> Always show hours</label>
     </div>
     <div class="row">
       <label><input type="checkbox" id="framesInput"> Show frames</label>
@@ -250,6 +251,7 @@
   $('fpsInput').onchange = () => send('settings', { fps: $('fpsInput').value });
   $('overtimeInput').onchange = () => send('settings', { overtime: $('overtimeInput').checked });
   $('barInput').onchange = () => send('settings', { bar: $('barInput').checked });
+  $('hoursInput').onchange = () => send('settings', { hours: $('hoursInput').checked });
   $('openDisplay').onclick = () => Timer.openDisplay ? Timer.openDisplay() : window.open('/display', 'timerDisplay', 'width=1280,height=720');
 
   // keyboard shortcuts (also what Stream Deck "Hotkey" buttons send in the HTML version)
@@ -353,6 +355,7 @@
       $('framesInput').checked = !!s.showFrames;
       $('clockStyleInput').value = s.clockStyle || 'top';
       $('barInput').checked = !!s.showBar;
+      $('hoursInput').checked = !!s.alwaysHours;
       $('bgInput').value = s.bg || '#000000';
       $('fgInput').value = s.fg || '#f5f5f2';
       $('overtimeInput').checked = s.overtime;

@@ -15,6 +15,7 @@
     showClock: false, // show the current time on the display
     clockStyle: 'top', // 'top' = top centre, 'big' = large under the countdown, 'corner' = small, top-right
     showBar: false, // progress bar along the bottom of the display
+    alwaysHours: false, // false: MM:SS while under an hour, true: always HH:MM:SS
     clock24: true, // 24-hour (14:05:09) or 12-hour (2:05:09 PM)
     clockSeconds: true,
     warnAtSec: 60, // turn amber at/below this
@@ -57,7 +58,7 @@
       return (neg ? -1 : 1) * Math.round(sec * 1000);
     }
 
-    // HH:MM:SS, or HH:MM:SS:FF when withFrames
+    // HH:MM:SS (MM:SS under an hour), :FF added when withFrames
     function fmt(ms, withFrames = state.showFrames) {
       const fps = state.fps || 25;
       const over = ms < 0;
@@ -69,7 +70,10 @@
       const h = Math.floor(s / 3600); s -= h * 3600;
       const m = Math.floor(s / 60); s -= m * 60;
       const p = (n) => String(n).padStart(2, '0');
-      return (over ? '+' : '') + `${p(h)}:${p(m)}:${p(s)}` + (withFrames ? `:${p(ff)}` : '');
+      // under an hour (and set under an hour): MM:SS, unless frames or "always show hours" are on
+      const st = state;
+      const hh = h > 0 || withFrames || st.alwaysHours || (st.durationMs || 0) >= 3600000 ? `${p(h)}:` : '';
+      return (over ? '+' : '') + `${hh}${p(m)}:${p(s)}` + (withFrames ? `:${p(ff)}` : '');
     }
 
     function setClockStyle(v) {
@@ -130,6 +134,7 @@
         if (q.warn != null) { const w = parseTime(q.warn); if (w != null) state.warnAtSec = Math.max(0, w / 1000); }
         if (q.overtime != null) state.overtime = boolArg(q.overtime, state.overtime);
         if (q.bar != null) state.showBar = boolArg(q.bar, state.showBar);
+        if (q.hours != null) state.alwaysHours = boolArg(q.hours, state.alwaysHours);
         if (q.title != null) state.title = String(q.title).slice(0, 120);
         if (q.bg != null) { const c = hexColor(q.bg); if (c) state.bg = c; }
         if (q.fg != null) { const c = hexColor(q.fg); if (c) state.fg = c; }
