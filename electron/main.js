@@ -72,8 +72,15 @@ async function installPlugin() {
     dialog.showErrorBox('Stage Timer', 'The Stream Deck plugin is missing from this copy of the app.\nDownload Stage-Timer.streamDeckPlugin from the GitHub release.');
     return;
   }
-  // the Stream Deck app owns the .streamDeckPlugin file type and installs it
-  const err = await shell.openPath(file);
+  // the Stream Deck app owns the .streamDeckPlugin file type and installs it.
+  // Give it a copy in the temp folder, so it never holds a file in the app's install folder
+  // (that could block uninstalling or updating).
+  let open = file;
+  try {
+    open = path.join(app.getPath('temp'), 'Stage-Timer.streamDeckPlugin');
+    fs.copyFileSync(file, open);
+  } catch (_) { open = file; }
+  const err = await shell.openPath(open);
   if (err) {
     dialog.showMessageBox({ type: 'warning', message: 'Could not open the plugin.', detail: `Is the Stream Deck app installed?\n\n${err}\n\nYou can also double-click this file yourself:\n${file}` });
     shell.showItemInFolder(file);
