@@ -70,11 +70,20 @@
   code { font-family: ui-monospace, Menlo, monospace; color: #cfe1ff; word-break: break-all; cursor: pointer; }
   code:hover { text-decoration: underline; }
   .kbd { font-family: ui-monospace, Menlo, monospace; background: #2a2b30; border-radius: 4px; padding: 0 5px; }
+  /* app update banner */
+  #upd { display: none; background: #16263f; border: 1px solid #2c4c7c; border-radius: 10px; padding: 8px 10px; font-size: 12px; }
+  #upd.show { display: block; }
+  #upd.ready { background: #133022; border-color: #2a6a46; }
+  #upd.error { background: #3a1916; border-color: #7a2e27; }
+  #upd .top { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  #upd .bar { height: 5px; background: #0b1424; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  #upd .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s; }
   #toast { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: #333; padding: 7px 12px; border-radius: 6px; opacity: 0; transition: opacity .2s; pointer-events: none; }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div id="upd"><div class="top"><span id="updText"></span><button class="small" id="updBtn" hidden></button></div><div class="bar" id="updBar"><i id="updFill"></i></div></div>
 
   <section>
     <div id="head">
@@ -312,6 +321,7 @@
         (info.network
           ? '<br><span style="color:var(--mute)">Other computers on this network can reach the timer (use the IP address in Companion on another PC).</span>'
           : '<br><span style="color:var(--mute)">Only this computer can reach the timer. If Companion runs on another PC, turn on <b>Network → Allow control from other computers</b> in the app menu.</span>');
+      showUpdate(info.update);
       const c = info.companion;
       if (document.activeElement !== $('companionInput')) $('companionInput').value = c.url || '';
       $('companionStatus').innerHTML = !c.url ? 'Off — buttons still work, they just won\'t show the live time.'
@@ -319,7 +329,38 @@
         : c.ok === false ? `<span style="color:var(--over)">● ${c.error}</span>` : 'Connecting…';
     } catch (_) {}
   }
-  refreshInfo(); setInterval(refreshInfo, 2000);
+  refreshInfo(); setInterval(refreshInfo, 1000);
+
+  // update banner (desktop app): downloading with progress, ready to install, or available (Mac)
+  function showUpdate(u) {
+    const box = $('upd');
+    box.className = u ? 'show ' + u.state : '';
+    if (!u) return;
+    const btn = $('updBtn');
+    $('updBar').style.display = u.state === 'downloading' ? '' : 'none';
+    btn.hidden = !(u.state === 'ready' || u.state === 'available');
+    if (u.state === 'downloading') {
+      const pct = Math.floor(u.percent || 0);
+      $('updText').textContent = `Downloading update ${u.version || ''} — ${pct}%` +
+        (u.totalMB ? ` (${u.doneMB.toFixed(0)} of ${u.totalMB.toFixed(0)} MB${u.speedMB ? `, ${u.speedMB.toFixed(1)} MB/s` : ''})` : '');
+      $('updFill').style.width = pct + '%';
+    } else if (u.state === 'ready') {
+      $('updText').textContent = `Update ${u.version} downloaded — installs when you close the app.`;
+      btn.textContent = 'Restart & install now';
+      btn.onclick = () => {
+        if (!confirm('Restart Stage Timer now to install the update?\n\nThe display goes off for a moment — not during a show!')) return;
+        fetch('/app/install-update', { method: 'POST' });
+        $('updText').textContent = 'Installing… Stage Timer reopens by itself.';
+        btn.hidden = true;
+      };
+    } else if (u.state === 'available') {
+      $('updText').textContent = `Stage Timer ${u.version} is available.`;
+      btn.textContent = 'Download';
+      btn.onclick = () => window.open(u.url, '_blank');
+    } else if (u.state === 'error') {
+      $('updText').textContent = u.error || 'Update failed.';
+    }
+  }
 
   if (Timer.standalone) {
     $('companionSection').style.display = 'none';

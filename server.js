@@ -117,6 +117,9 @@ function start({
     res.end(JSON.stringify(obj));
   }
 
+  // filled in by the desktop app: update status for the control panel, and how to install it
+  const appInfo = { update: null, installUpdate: null };
+
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     const p = url.pathname.replace(/\/+$/, '') || '/';
@@ -162,9 +165,16 @@ function start({
         urls: network ? lanAddresses().map((a) => `http://${a}:${port}`) : [],
         companion: { url: engine.state.companion, ok: companion.ok, error: companion.error },
         plugin: fs.existsSync(pluginFile),
+        update: appInfo.update,
       });
     }
 
+    if (p === '/app/install-update' && req.method === 'POST') {
+      if (!appInfo.installUpdate) return json(res, 404, { ok: false, error: 'no update ready' });
+      json(res, 200, { ok: true });
+      setTimeout(appInfo.installUpdate, 200);
+      return;
+    }
     if (p === '/download/streamdeck-plugin') {
       return fs.readFile(pluginFile, (err, buf) => {
         if (err) return json(res, 404, { ok: false, error: 'plugin not built (npm run plugin)' });
@@ -209,7 +219,7 @@ function start({
     server.close();
   }
 
-  return { server, engine, ready, stop };
+  return { server, engine, ready, stop, appInfo };
 }
 
 module.exports = { start };

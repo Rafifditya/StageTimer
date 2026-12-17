@@ -98,6 +98,7 @@ async function checkForUpdates(manual) {
     const rel = await r.json();
     const latest = String(rel.tag_name || '').replace(/^v/, '');
     if (latest && newer(latest, app.getVersion())) {
+      setUpdate({ state: 'available', version: latest, url: rel.html_url || `https://github.com/${REPO}/releases/latest` });
       const { response } = await dialog.showMessageBox({
         type: 'info', buttons: ['Download', 'Later'], defaultId: 0, cancelId: 1,
         message: `Stage Timer ${latest} is available`,
@@ -112,6 +113,20 @@ async function checkForUpdates(manual) {
   }
 }
 let autoUpdater;
+// Show update status: control panel banner (via /api/info), taskbar progress, Help menu label.
+let updateInfo = null, lastMenuPct = -1;
+function setUpdate(info) {
+  updateInfo = info;
+  if (timer) {
+    timer.appInfo.update = info;
+    timer.appInfo.installUpdate = info && info.state === 'ready' ? installUpdate : null;
+  }
+  if (controlWin && !controlWin.isDestroyed()) {
+    controlWin.setProgressBar(info && info.state === 'downloading' ? Math.max(0.01, (info.percent || 0) / 100) : -1);
+  }
+  const pct = info && info.state === 'downloading' ? Math.floor(info.percent || 0) : -1;
+  if (pct === -1 || pct >= lastMenuPct + 5 || pct < lastMenuPct) { lastMenuPct = pct; buildMenu(); }
+}
 // Close everything and let the installer take over. Silent install (no wizard), app reopens after.
 // The app must be fully gone before the installer copies files, or it says "cannot be closed".
 function installUpdate() {
@@ -123,11 +138,26 @@ function winUpdate(manual) {
     autoUpdater = require('electron-updater').autoUpdater;
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true;
-    autoUpdater.on('update-available', (i) => { updateState = 'downloading'; buildMenu(); if (autoUpdater.manual) dialog.showMessageBox({ type: 'info', message: `Downloading Stage Timer ${i.version}…`, detail: 'You can keep working. You will be asked to restart when it is ready.' }); });
-    autoUpdater.on('update-not-available', () => { updateState = 'idle'; buildMenu(); if (autoUpdater.manual) dialog.showMessageBox({ type: 'info', message: 'Stage Timer is up to date', detail: `Version ${app.getVersion()}` }); });
-    autoUpdater.on('error', (e) => { updateState = 'idle'; buildMenu(); if (autoUpdater.manual) dialog.showMessageBox({ type: 'warning', message: 'Could not check for updates', detail: String(e && e.message || e) }); });
+    autoUpdater.on('update-available', (i) => {
+      updateState = 'downloading';
+      setUpdate({ state: 'downloading', version: i.version, percent: 0 });
+      if (autoUpdater.manual) dialog.showMessageBox({ type: 'info', message: `Downloading Stage Timer ${i.version}…`, detail: 'You can keep working: the progress shows at the top of the control panel and on the taskbar icon. You will be asked to restart when it is ready.' });
+    });
+    autoUpdater.on('download-progress', (p) => {
+      setUpdate({
+        state: 'downloading', version: updateInfo && updateInfo.version, percent: p.percent,
+        doneMB: p.transferred / 1048576, totalMB: p.total / 1048576, speedMB: p.bytesPerSecond / 1048576,
+      });
+    });
+    autoUpdater.on('update-not-available', () => { updateState = 'idle'; setUpdate(null); if (autoUpdater.manual) dialog.showMessageBox({ type: 'info', message: 'Stage Timer is up to date', detail: `Version ${app.getVersion()}` }); });
+    autoUpdater.on('error', (e) => {
+      updateState = 'idle';
+      setUpdate(updateInfo && updateInfo.state === 'downloading' ? { state: 'error', version: updateInfo.version, error: 'Download failed — it will try again next time the app opens.' } : null);
+      if (autoUpdater.manual) dialog.showMessageBox({ type: 'warning', message: 'Could not check for updates', detail: String(e && e.message || e) });
+    });
     autoUpdater.on('update-downloaded', async (i) => {
-      updateState = 'ready'; buildMenu();
+      updateState = 'ready';
+      setUpdate({ state: 'ready', version: i.version });
       const { response } = await dialog.showMessageBox({
         type: 'info', buttons: ['Restart now', 'Later'], defaultId: 0, cancelId: 1,
         message: `Stage Timer ${i.version} is ready to install`,
@@ -276,7 +306,7 @@ function buildMenu() {
         { label: 'Stream Deck / Companion setup…', click: openDeckSetup },
         { type: 'separator' },
         {
-          label: { checking: 'Checking for updates…', downloading: 'Downloading update…', ready: 'Restart to install update' }[updateState] || 'Check for updates…',
+          label: { checking: 'Checking for updates…', downloading: `Downloading update… ${updateInfo && updateInfo.percent != null ? Math.floor(updateInfo.percent) + '%' : ''}`, ready: 'Restart to install update' }[updateState] || 'Check for updates…',
           enabled: updateState === 'idle' || updateState === 'ready',
           click: () => checkForUpdates(true),
         },
