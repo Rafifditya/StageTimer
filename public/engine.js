@@ -156,7 +156,9 @@
     }
 
     function snapshot() {
-      return { ...state, remainingMs: remaining(), serverNow: Date.now() };
+      const ms = remaining();
+      // display: ready-made HH:MM:SS text and phase for simple clients (Stream Deck plugin)
+      return { ...state, remainingMs: ms, serverNow: Date.now(), display: fmt(ms, false), phase: phase(ms) };
     }
 
     // what to store between runs

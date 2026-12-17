@@ -1,7 +1,7 @@
 {
   "name": "stage-timer",
   "productName": "Stage Timer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Countdown timer for an extended monitor, controllable from Stream Deck",
   "main": "electron/main.js",
   "scripts": {
@@ -11,8 +11,9 @@
     "icons": "node tools/make-icons.js && for f in streamdeck-icons/*.svg; do sips -s format png \"$f\" --out \"${f%.svg}.png\" >/dev/null; done",
     "dist:mac": "electron-builder --mac",
     "dist:win": "electron-builder --win",
-    "dist": "npm run html && electron-builder --mac --win",
-    "release": "bash tools/release.sh"
+    "dist": "npm run html && npm run plugin && electron-builder --mac --win",
+    "release": "bash tools/release.sh",
+    "plugin": "node tools/build-plugin.js"
   },
   "license": "MIT",
   "devDependencies": {
@@ -46,7 +47,7 @@
     "win": {
       "target": [
         {
-          "target": "portable",
+          "target": "nsis",
           "arch": [
             "x64"
           ]
@@ -54,8 +55,32 @@
       ],
       "signAndEditExecutable": false
     },
-    "portable": {
-      "artifactName": "Stage-Timer-${version}-portable.exe"
+    "extraResources": [
+      {
+        "from": "dist/Stage-Timer.streamDeckPlugin",
+        "to": "Stage-Timer.streamDeckPlugin"
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Rafifditya",
+        "repo": "StageTimer"
+      }
+    ],
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Stage Timer",
+      "artifactName": "Stage-Timer-Windows-Setup.exe",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
     }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

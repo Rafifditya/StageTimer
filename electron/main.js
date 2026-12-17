@@ -1,6 +1,6 @@
 // Desktop app: runs the timer server inside the app, opens the control panel,
 // and puts the display fullscreen on the extended monitor.
-const { app, BrowserWindow, Menu, screen, dialog, shell, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, Menu, screen, dialog, shell, powerSaveBlocker, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { start } = require('../server.js');
@@ -16,6 +16,11 @@ function writeConfig(c) {
 }
 
 const PORT = Number(process.env.PORT) || 7070;
+const REPO = 'Rafifditya/StageTimer';
+// the Stream Deck plugin ships inside the app (dist/ when running from source)
+const pluginFile = () => app.isPackaged
+  ? path.join(process.resourcesPath, 'Stage-Timer.streamDeckPlugin')
+  : path.join(__dirname, '..', 'dist', 'Stage-Timer.streamDeckPlugin');
 let timer, controlWin, displayWin, base;
 
 if (!app.requestSingleInstanceLock()) {
@@ -35,6 +40,7 @@ async function boot() {
     host: config.allowNetwork ? '0.0.0.0' : '127.0.0.1',
     publicDir: path.join(__dirname, '..', 'public'),
     stateFile: path.join(app.getPath('userData'), 'timer-state.json'),
+    pluginFile: pluginFile(),
   });
   try {
     await timer.ready;
@@ -56,6 +62,79 @@ async function boot() {
   buildMenu();
   screen.on('display-added', buildMenu);
   screen.on('display-removed', buildMenu);
+  setTimeout(() => checkForUpdates(false), 5000);
+}
+
+// ---------- Stream Deck plugin ----------
+async function installPlugin() {
+  const file = pluginFile();
+  if (!fs.existsSync(file)) {
+    dialog.showErrorBox('Stage Timer', 'The Stream Deck plugin is missing from this copy of the app.\nDownload Stage-Timer.streamDeckPlugin from the GitHub release.');
+    return;
+  }
+  // the Stream Deck app owns the .streamDeckPlugin file type and installs it
+  const err = await shell.openPath(file);
+  if (err) {
+    dialog.showMessageBox({ type: 'warning', message: 'Could not open the plugin.', detail: `Is the Stream Deck app installed?\n\n${err}\n\nYou can also double-click this file yourself:\n${file}` });
+    shell.showItemInFolder(file);
+  }
+}
+
+// ---------- updates ----------
+// Windows (installed): download in the background, install on restart (electron-updater, GitHub releases).
+// Mac (unsigned app can't self-update): tell the user and open the download page.
+let updateState = 'idle'; // idle | checking | downloading | ready
+const newer = (a, b) => {
+  const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+  return false;
+};
+async function checkForUpdates(manual) {
+  if (!app.isPackaged && !manual) return;
+  if (process.platform === 'win32' && app.isPackaged) return winUpdate(manual);
+  try {
+    const r = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+    const rel = await r.json();
+    const latest = String(rel.tag_name || '').replace(/^v/, '');
+    if (latest && newer(latest, app.getVersion())) {
+      const { response } = await dialog.showMessageBox({
+        type: 'info', buttons: ['Download', 'Later'], defaultId: 0, cancelId: 1,
+        message: `Stage Timer ${latest} is available`,
+        detail: `You have ${app.getVersion()}. Download the new version, then replace the app in Applications.`,
+      });
+      if (response === 0) shell.openExternal(rel.html_url || `https://github.com/${REPO}/releases/latest`);
+    } else if (manual) {
+      dialog.showMessageBox({ type: 'info', message: 'Stage Timer is up to date', detail: `Version ${app.getVersion()}` });
+    }
+  } catch (e) {
+    if (manual) dialog.showMessageBox({ type: 'warning', message: 'Could not check for updates', detail: `${e.message}\n\nCheck the internet connection, or visit github.com/${REPO}/releases` });
+  }
+}
+let autoUpdater;
+function winUpdate(manual) {
+  if (!autoUpdater) {
+    autoUpdater = require('electron-updater').autoUpdater;
+    autoUpdater.autoDownload = true;
+    autoUpdater.autoInstallOnAppQuit = true;
+    autoUpdater.on('update-available', (i) => { updateState = 'downloading'; buildMenu(); if (autoUpdater.manual) dialog.showMessageBox({ type: 'info', message: `Downloading Stage Timer ${i.version}…`, detail: 'You can keep working. You will be asked to restart when it is ready.' }); });
+    autoUpdater.on('update-not-available', () => { updateState = 'idle'; buildMenu(); if (autoUpdater.manual) dialog.showMessageBox({ type: 'info', message: 'Stage Timer is up to date', detail: `Version ${app.getVersion()}` }); });
+    autoUpdater.on('error', (e) => { updateState = 'idle'; buildMenu(); if (autoUpdater.manual) dialog.showMessageBox({ type: 'warning', message: 'Could not check for updates', detail: String(e && e.message || e) }); });
+    autoUpdater.on('update-downloaded', async (i) => {
+      updateState = 'ready'; buildMenu();
+      const { response } = await dialog.showMessageBox({
+        type: 'info', buttons: ['Restart now', 'Later'], defaultId: 0, cancelId: 1,
+        message: `Stage Timer ${i.version} is ready to install`,
+        detail: 'Restart now, or it installs the next time you close the app. Don\'t restart during a show!',
+      });
+      if (response === 0) setImmediate(() => autoUpdater.quitAndInstall());
+    });
+  }
+  if (updateState === 'ready') return autoUpdater.quitAndInstall();
+  if (updateState !== 'idle') return;
+  autoUpdater.manual = manual;
+  updateState = 'checking';
+  autoUpdater.checkForUpdates().catch(() => {});
 }
 
 function externalDisplay() {
@@ -94,7 +173,11 @@ function openDeckSetup() {
     parent: undefined, webPreferences: { contextIsolation: true },
   });
   deckWin.loadURL(`${base}/streamdeck`);
-  deckWin.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  deckWin.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.includes('/download/streamdeck-plugin')) installPlugin(); // hand it straight to the Stream Deck app
+    else shell.openExternal(url);
+    return { action: 'deny' };
+  });
   deckWin.on('closed', () => { deckWin = null; });
 }
 
@@ -183,7 +266,15 @@ function buildMenu() {
     {
       label: 'Help',
       submenu: [
+        { label: 'Install Stream Deck plugin…', click: installPlugin },
         { label: 'Stream Deck / Companion setup…', click: openDeckSetup },
+        { type: 'separator' },
+        {
+          label: { checking: 'Checking for updates…', downloading: 'Downloading update…', ready: 'Restart to install update' }[updateState] || 'Check for updates…',
+          enabled: updateState === 'idle' || updateState === 'ready',
+          click: () => checkForUpdates(true),
+        },
+        { label: `Version ${app.getVersion()}`, enabled: false },
         { type: 'separator' },
         { label: `Stream Deck URLs start with ${base}/api/…`, enabled: false },
         { label: 'Open control panel in browser', click: () => shell.openExternal(`${base}/control`) },

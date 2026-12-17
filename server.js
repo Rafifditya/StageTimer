@@ -17,6 +17,7 @@ function start({
   host = process.env.HOST || '127.0.0.1',
   publicDir = path.join(__dirname, 'public'),
   stateFile = path.join(__dirname, '.timer-state.json'),
+  pluginFile = path.join(__dirname, 'dist', 'Stage-Timer.streamDeckPlugin'),
 } = {}) {
   let saved = null;
   try { saved = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch (_) {}
@@ -160,9 +161,17 @@ function start({
         port, network,
         urls: network ? lanAddresses().map((a) => `http://${a}:${port}`) : [],
         companion: { url: engine.state.companion, ok: companion.ok, error: companion.error },
+        plugin: fs.existsSync(pluginFile),
       });
     }
 
+    if (p === '/download/streamdeck-plugin') {
+      return fs.readFile(pluginFile, (err, buf) => {
+        if (err) return json(res, 404, { ok: false, error: 'plugin not built (npm run plugin)' });
+        res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="Stage-Timer.streamDeckPlugin"' });
+        res.end(buf);
+      });
+    }
     if (p.startsWith('/api/')) {
       const q = { ...Object.fromEntries(url.searchParams), ...(req.method === 'POST' ? await readBody(req) : {}) };
       let result;

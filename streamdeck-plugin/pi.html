@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Stage Timer</title>
+<style>
+  body { margin: 0; padding: 4px 8px 12px; background: #2d2d2d; color: #d8d8d8; font: 13px -apple-system, "Segoe UI", Arial, sans-serif; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+  .row > span:first-child { width: 96px; flex: none; color: #969696; text-align: right; }
+  input[type=text], input[type=number] { flex: 1; min-width: 0; background: #3d3d3d; color: #d8d8d8; border: 1px solid #555; border-radius: 3px; padding: 4px 6px; font: inherit; }
+  input[type=color] { width: 48px; height: 24px; padding: 0; border: 0; background: none; }
+  button { background: #3d3d3d; color: #d8d8d8; border: 1px solid #555; border-radius: 3px; padding: 3px 10px; font: inherit; cursor: pointer; }
+  .note { color: #969696; font-size: 12px; margin: 2px 0 6px 104px; }
+  .ok { color: #3ccf75; } .bad { color: #ff6b5e; }
+  hr { border: 0; border-top: 1px solid #444; margin: 12px 0; }
+</style>
+</head>
+<body>
+<div id="params"></div>
+<hr>
+<div class="row"><span>Timer address</span><input type="text" id="timerUrl" placeholder="http://127.0.0.1:7070"></div>
+<div class="note">Leave empty when Stage Timer runs on this computer.</div>
+<div class="row"><span></span><button id="check">Check connection</button><span id="status"></span></div>
+
+<script src="deck.js"></script>
+<script>
+  /* global Deck */
+  const $ = (id) => document.getElementById(id);
+  let ws, uuid, action, settings = {}, global = {};
+  const send = (o) => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+  function render() {
+    const id = action.split('.').pop();
+    const a = Deck.ACTIONS[id];
+    const p = { ...Deck.defaultParams(id), ...settings };
+    $('params').innerHTML = (a && a.params || []).map((d) => {
+      const v = p[d.key];
+      const input = d.type === 'checkbox'
+        ? `<input type="checkbox" data-p="${d.key}" ${v ? 'checked' : ''}>`
+        : `<input type="${d.type}" data-p="${d.key}" value="${esc(v)}">`;
+      return `<div class="row"><span>${d.label}</span>${input}</div>`;
+    }).join('') + (id === 'remaining' ? '<div class="note" style="margin-left:0">Shows the time left, live. Pressing it starts / pauses the timer.</div>' : '')
+      + (id === 'set' ? '<div class="note">Examples: 00:05:00, 7:30, 90 (seconds), 1h15m</div>' : '');
+    document.querySelectorAll('[data-p]').forEach((el) => {
+      el.addEventListener(el.type === 'checkbox' || el.type === 'color' ? 'input' : 'change', () => {
+        let v = el.type === 'checkbox' ? el.checked : el.value;
+        if (el.type === 'number') v = Number(v);
+        settings = { ...settings, [el.dataset.p]: v };
+        send({ event: 'setSettings', context: uuid, payload: settings });
+      });
+    });
+  }
+
+  $('timerUrl').addEventListener('change', () => {
+    global = { ...global, timerUrl: $('timerUrl').value.trim() };
+    send({ event: 'setGlobalSettings', context: uuid, payload: global });
+    setTimeout(check, 300);
+  });
+  function check() {
+    $('status').textContent = 'checking…';
+    $('status').className = '';
+    send({ event: 'sendToPlugin', action, context: uuid, payload: { check: true } });
+  }
+  $('check').onclick = check;
+
+  // Called by the Stream Deck app when it opens this panel.
+  // eslint-disable-next-line no-unused-vars
+  function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, actionInfo) {
+    uuid = inUUID;
+    const ai = JSON.parse(actionInfo);
+    action = ai.action;
+    settings = (ai.payload && ai.payload.settings) || {};
+    render();
+    ws = new WebSocket('ws://127.0.0.1:' + port);
+    ws.onopen = () => {
+      send({ event: registerEvent, uuid });
+      send({ event: 'getGlobalSettings', context: uuid });
+      check();
+    };
+    ws.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.event === 'didReceiveGlobalSettings') {
+        global = m.payload.settings || {};
+        if (document.activeElement !== $('timerUrl')) $('timerUrl').value = global.timerUrl || '';
+      } else if (m.event === 'sendToPropertyInspector') {
+        const r = m.payload;
+        $('status').className = r.ok ? 'ok' : 'bad';
+        $('status').textContent = r.ok ? `● connected (${r.display})` : `● cannot reach ${r.timerUrl} — is Stage Timer open?`;
+      } else if (m.event === 'didReceiveSettings') {
+        settings = m.payload.settings || {};
+      }
+    };
+  }
+</script>
+</body>
+</html>

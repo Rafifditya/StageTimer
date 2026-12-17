@@ -25,7 +25,9 @@
     background: #2a2b30; color: var(--fg); border: 1px solid #36373c; border-radius: 7px;
     padding: 9px 13px; font: inherit; font-weight: 600; cursor: pointer;
   }
-  button:hover { filter: brightness(1.15); }
+  button:hover, a.btn:hover { filter: brightness(1.15); }
+  a.btn { display: inline-block; background: var(--go); color: #fff; font-weight: 600; padding: 6px 12px; border-radius: 8px; text-decoration: none; }
+  details summary { cursor: pointer; margin: 8px 0; }
   button.small { padding: 5px 9px; font-size: 12px; }
   select, input[type=text], input[type=number] {
     background: #0c0d0e; color: var(--fg); border: 1px solid #36373c; border-radius: 7px; padding: 8px 10px; font: inherit;
@@ -206,13 +208,15 @@
         copyRow('URL', url) +
         `<p class="muted">Leave the connection's Base URL empty, or if you set it to <code>${base()}</code>, use only <code>${keyPath(k)}</code>.</p>`;
     }
-    if (a.live) {
-      return `<p><b>In the Stream Deck app:</b> drag <b>API Ticker → API Ticker</b> onto this key.</p>` +
-        copyRow('API URL', url) +
-        `<p class="muted">Set refresh to 1 second. It shows the remaining time on the key.</p>`;
-    }
-    return `<p><b>In the Stream Deck app:</b> drag <b>API Ticker → API Request</b> onto this key, Method <b>GET</b>.</p>` +
-      copyRow('URL', url);
+    const pa = { ...defaultParams(k.action), ...(k.params || {}) };
+    const settingsList = (a.params || []).map((d) => `<li>${d.label}: <b>${d.type === 'checkbox' ? (pa[d.key] ? 'on' : 'off') : String(pa[d.key]).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</b></li>`).join('');
+    const plugin = `<p><b>With our plugin (recommended):</b> in the Stream Deck app drag <b>Stage Timer → ${a.name}</b> onto this key.</p>` +
+      (settingsList ? `<p class="muted">Then in the panel below the keys set:</p><ul class="muted" style="margin-top:0">${settingsList}</ul>` : '') +
+      (a.live ? '<p class="muted">The key shows the time left, live, and turns amber / red. Pressing it starts / pauses.</p>' : '');
+    const ticker = a.live
+      ? `<p><b>In the Stream Deck app:</b> drag <b>API Ticker → API Ticker</b> onto this key.</p>` + copyRow('API URL', url) + '<p class="muted">Set refresh to 1 second.</p>'
+      : `<p><b>In the Stream Deck app:</b> drag <b>API Ticker → API Request</b> onto this key, Method <b>GET</b>.</p>` + copyRow('URL', url);
+    return plugin + `<details><summary class="muted">Without our plugin (API Ticker)</summary>${ticker}</details>`;
   }
 
   function renderSetup() {
@@ -246,8 +250,11 @@
       $('setupTitle').textContent = 'One-time setup — Stream Deck app';
       $('setup').innerHTML = `
         <ol class="steps">
-          <li>In the Stream Deck app open the <b>Store</b> and install <b>API Ticker</b> by BarRaider (free).</li>
-          <li>Click each key above and follow its steps: drag the action onto the same key in the Stream Deck app and paste the URL.</li>
+          <li>Install our plugin: <a class="btn" id="pluginBtn" href="/download/streamdeck-plugin" target="_blank">Install Stream Deck plugin</a>
+            <span class="muted">— or in the app menu <b>Help → Install Stream Deck plugin</b>. The Stream Deck app opens and adds a <b>Stage Timer</b> category.</span>
+            ${info.plugin === false ? '<br><span class="bad">The plugin file is missing here — run <code>npm run plugin</code>, or download Stage-Timer.streamDeckPlugin from the GitHub release.</span>' : ''}</li>
+          <li>Click each key above and follow its steps: drag the matching <b>Stage Timer</b> action onto the same key in the Stream Deck app.</li>
+          <li>Timer on another computer? In any Stage Timer key's panel set <b>Timer address</b> to <code>${(info.urls && info.urls[0]) || 'http://&lt;that-PC-IP&gt;:7070'}</code> (once, for all keys).</li>
           <li>Icons: click <b>Download icon</b>, then in the Stream Deck app click the key's image → <b>Set from File…</b>. Clear the key's title.</li>
           <li>The timer app must be open for the keys to work.</li>
         </ol>`;

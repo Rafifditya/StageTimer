@@ -7,3 +7,6 @@ release/*.zip
 .DS_Store
 release/*.exe
 deck-config.json
+release/*.streamDeckPlugin
+release/*.blockmap
+release/latest.yml

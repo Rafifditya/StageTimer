@@ -9,9 +9,14 @@
 
 1) OPEN THE APP
 
-   Windows:  download  "Stage-Timer-Windows.exe"  and double-click it
+   Windows:  download  "Stage-Timer-Windows-Setup.exe"  and run it.
              If you see "Windows protected your PC":
-             click  More info  ->  Run anyway   (first time only)
+             click  More info  ->  Run anyway
+             It installs into Program Files and adds "Stage Timer" to
+             the Start menu (and the desktop). Uninstall it from
+             Settings -> Apps like any other program.
+             Updates: the app checks for new versions by itself,
+             downloads them and asks you to restart.
 
    Mac:      download  "Stage-Timer-macOS.zip"  and double-click it
              to unzip, then drag "Stage Timer" into the Applications folder
@@ -19,7 +24,11 @@
              If macOS says it is "damaged", open Terminal and run:
                  xattr -cr "/Applications/Stage Timer.app"
 
-   No internet and nothing else to install.
+   Mac updates: the app tells you when a new version is out;
+   download it and replace the app in Applications.
+   Also: menu Help -> Check for updates.
+
+   The timer itself needs no internet.
 
 
 2) PUT THE TIMER ON THE SECOND SCREEN
@@ -38,11 +47,19 @@
    see exactly what to put on it, copy the URL, download its icon.
    You can change what every key does there — it is saved.
 
-   A. STREAM DECK APP ONLY (no Companion)
-      a. Stream Deck app -> Store -> install "API Ticker" (BarRaider), free.
-      b. Drag "API Request" onto a key, Method = GET, paste the URL.
-      c. Live time on a key: drag "API Ticker" onto a key with
-         http://localhost:7070/api/remaining  (refresh 1 second)
+   A. STREAM DECK APP ONLY (no Companion) - with our plugin
+      a. In the timer app: menu Help -> Install Stream Deck plugin
+         (or double-click "Stage-Timer.streamDeckPlugin").
+         The Stream Deck app opens and asks to install it.
+      b. In the Stream Deck app a "Stage Timer" category appears:
+         drag Start/pause, Set time, Add time, Message ... onto keys.
+         Click a key to set its time / message below the keys.
+      c. "Show remaining time (live)" shows the countdown on the key,
+         amber near the end, red in overtime.
+      d. Timer on another computer? Set "Timer address" in any
+         Stage Timer key (e.g. http://192.168.1.20:7070) - once.
+      (Without our plugin you can still use "API Ticker" by BarRaider
+       with the URLs below.)
 
    B. BITFOCUS COMPANION
       a. Companion -> Connections -> add "Generic: HTTP Requests".
@@ -50,23 +67,25 @@
       c. Live time on buttons: in Companion create the custom variables
          timer_remaining  timer_status  timer_phase  timer_duration  timer_message
          then in the setup page enter Companion's address
-         (e.g. http://127.0.0.1:8000). Button text: $(custom:timer_remaining)
+         (Companion's default port is 8000: on the same computer just
+         click "This computer (8000)", on another PC type its IP,
+         e.g. 192.168.1.20). Button text: $(custom:timer_remaining)
       d. Companion on ANOTHER computer? In the timer app turn on
          menu Network -> "Allow control from other computers" and use
          the IP address shown in the setup page instead of localhost.
 
    Common URLs:
-   Start / Pause .... http://localhost:7070/api/toggle
-   Reset ............ http://localhost:7070/api/reset
-   +1 minute ........ http://localhost:7070/api/add?s=60
-   -1 minute ........ http://localhost:7070/api/sub?s=60
-   Set 10 min ....... http://localhost:7070/api/set?time=00:10:00
-   Message .......... http://localhost:7070/api/message?text=Wrap%20up
-   Clear message .... http://localhost:7070/api/clearmessage
-   Flash ............ http://localhost:7070/api/flash
-   Blackout ......... http://localhost:7070/api/blackout
-   Current time ..... http://localhost:7070/api/clock
-   Background (no #)  http://localhost:7070/api/settings?bg=000000
+   Start / Pause .... http://127.0.0.1:7070/api/toggle
+   Reset ............ http://127.0.0.1:7070/api/reset
+   +1 minute ........ http://127.0.0.1:7070/api/add?s=60
+   -1 minute ........ http://127.0.0.1:7070/api/sub?s=60
+   Set 10 min ....... http://127.0.0.1:7070/api/set?time=00:10:00
+   Message .......... http://127.0.0.1:7070/api/message?text=Wrap%20up
+   Clear message .... http://127.0.0.1:7070/api/clearmessage
+   Flash ............ http://127.0.0.1:7070/api/flash
+   Blackout ......... http://127.0.0.1:7070/api/blackout
+   Current time ..... http://127.0.0.1:7070/api/clock
+   Background (no #)  http://127.0.0.1:7070/api/settings?bg=000000
 
    The app must be open for the keys to work.
 
@@ -90,9 +109,13 @@
 
 1) BUKA APLIKASI
 
-   Windows:  download  "Stage-Timer-Windows.exe"  lalu klik dua kali
+   Windows:  download  "Stage-Timer-Windows-Setup.exe"  lalu jalankan.
              Kalau muncul "Windows protected your PC":
-             klik  More info  ->  Run anyway   (cuma pertama kali)
+             klik  More info  ->  Run anyway
+             Aplikasi ter-install di Program Files dan muncul di
+             Start menu (dan desktop). Uninstall lewat Settings -> Apps.
+             Update: aplikasi cek versi baru sendiri, download, lalu
+             minta restart.
 
    Mac:      download  "Stage-Timer-macOS.zip"  lalu klik dua kali
              untuk unzip, tarik "Stage Timer" ke folder Applications
@@ -100,7 +123,11 @@
              Kalau macOS bilang "damaged", buka Terminal lalu jalankan:
                  xattr -cr "/Applications/Stage Timer.app"
 
-   Tidak perlu internet dan tidak perlu install apa-apa lagi.
+   Update di Mac: aplikasi kasih tahu kalau ada versi baru;
+   download lalu ganti aplikasinya di Applications.
+   Bisa juga: menu Help -> Check for updates.
+
+   Timer-nya sendiri tidak perlu internet.
 
 
 2) TAMPILKAN TIMER DI LAYAR KEDUA
@@ -119,15 +146,21 @@
    lihat isinya, copy URL, dan download ikonnya.
    Fungsi tiap tombol bisa diganti di situ — otomatis tersimpan.
 
-   A. CUMA APLIKASI STREAM DECK (tanpa Companion)
-      Install "API Ticker" (BarRaider) dari Store, pakai action
-      "API Request", Method GET, tempel URL-nya.
+   A. CUMA APLIKASI STREAM DECK (tanpa Companion) - pakai plugin kita
+      Di aplikasi timer: menu Help -> Install Stream Deck plugin
+      (atau klik dua kali "Stage-Timer.streamDeckPlugin").
+      Di aplikasi Stream Deck muncul kategori "Stage Timer": tarik
+      Start/pause, Set time, Message, dll ke tombol. Waktu live:
+      "Show remaining time (live)".
+      Timer di komputer lain? Isi "Timer address" di salah satu
+      tombol Stage Timer (contoh http://192.168.1.20:7070).
 
    B. BITFOCUS COMPANION
       Tambah connection "Generic: HTTP Requests", lalu di tombol
       tambah press action "GET" dengan URL-nya.
       Waktu live di tombol: buat custom variable timer_remaining dkk,
-      isi alamat Companion di halaman setup, teks tombol:
+      isi alamat Companion di halaman setup (port default Companion
+      8000 - komputer yang sama: klik "This computer (8000)"), teks tombol:
       $(custom:timer_remaining)
       Companion di KOMPUTER LAIN? Nyalakan menu Network ->
       "Allow control from other computers" dan pakai alamat IP
