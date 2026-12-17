@@ -66,7 +66,7 @@ const manifest = {
   CodePath: 'plugin.html',
   Category: 'Stage Timer',
   CategoryIcon: png('category', listSvg('remaining'), 28),
-  Icon: png('plugin', Deck.iconSvg(Deck.keyIcon({ action: 'toggle' })), 144),
+  Icon: png('plugin', fs.readFileSync(path.join(ROOT, 'build', 'icon.svg'), 'utf8'), 144), // same as the app icon
   URL: 'https://github.com/Rafifditya/StageTimer',
   OS: [{ Platform: 'mac', MinimumVersion: '10.15' }, { Platform: 'windows', MinimumVersion: '10' }],
   Software: { MinimumVersion: '5.0' },

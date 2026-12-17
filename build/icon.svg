@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Stage Timer app icon: a stopwatch whose green wedge is the time left, amber at the end -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#26282e"/>
+      <stop offset="1" stop-color="#101114"/>
+    </linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#bg)"/>
+  <!-- crown and side button -->
+  <rect x="452" y="150" width="120" height="70" rx="18" fill="#e9e9e6"/>
+  <rect x="490" y="205" width="44" height="60" fill="#e9e9e6"/>
+  <rect x="715" y="245" width="70" height="44" rx="14" fill="#e9e9e6" transform="rotate(45 750 267)"/>
+  <!-- dial -->
+  <circle cx="512" cy="570" r="300" fill="#0b0c0e" stroke="#e9e9e6" stroke-width="44"/>
+  <!-- time left: green wedge from 12 o'clock clockwise to 9 o'clock, amber tail -->
+  <path d="M512 570 L512 300 A270 270 0 1 1 268.6 452.9 Z" fill="#1fae5b"/>
+  <path d="M512 570 L268.6 452.9 A270 270 0 0 1 242 570 Z" fill="#ffb020"/>
+  <!-- hand -->
+  <line x1="512" y1="570" x2="512" y2="318" stroke="#ffffff" stroke-width="30" stroke-linecap="round"/>
+  <circle cx="512" cy="570" r="34" fill="#ffffff"/>
+</svg>

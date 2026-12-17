@@ -1,13 +1,15 @@
 #!/bin/bash
-# Builds everything and puts the release downloads in release/:
-#   Stage-Timer-macOS.zip    Mac app (unzip, double-click)
-#   Stage-Timer-Windows-Setup.exe (+ .blockmap, latest.yml for auto-update)  Windows installer
-#   Stage-Timer.streamDeckPlugin   Stream Deck plugin (double-click to install)
-#   Stage-Timer-Extras.zip   START HERE guide, HTML version, Stream Deck icons
+# Builds everything and puts the three release downloads in release/:
+#   Stage-Timer-macOS.zip           Mac app (unzip, drag to Applications)
+#   Stage-Timer-Windows-Setup.exe   Windows installer (Program Files, Start menu, self-updating)
+#   Stage-Timer.streamDeckPlugin    Stream Deck plugin (double-click to install)
+# and writes update/latest.yml — the Windows updater reads it from the repo (main branch),
+# so it is not a release download. Commit + push it AFTER the GitHub release is published.
 # SKIP_BUILD=1 npm run release  -> only repackage what is already in dist/
 set -e
 cd "$(dirname "$0")/.."
 VERSION=$(node -p "require('./package.json').version")
+REPO=Rafifditya/StageTimer
 
 if [ -z "$SKIP_BUILD" ]; then
   node tools/build-html.js
@@ -17,6 +19,7 @@ if [ -z "$SKIP_BUILD" ]; then
 fi
 rm -f dist/builder-debug.yml
 
+mkdir -p release update
 cd release
 rm -rf Stage-Timer-*.zip Stage-Timer-*.exe Stage-Timer-*.blockmap Stage-Timer.streamDeckPlugin latest.yml Stage-Timer-Extras
 
@@ -25,22 +28,18 @@ codesign --force --deep --sign - "../dist/mac-universal/Stage Timer.app"
 # ditto keeps the app bundle's symlinks and permissions intact (plain zip breaks them)
 ditto -c -k --sequesterRsrc --keepParent "../dist/mac-universal/Stage Timer.app" Stage-Timer-macOS.zip
 
-# Windows: installer + files the in-app updater reads (names must stay as electron-builder wrote them)
-cp ../dist/Stage-Timer-Windows-Setup.exe ../dist/Stage-Timer-Windows-Setup.exe.blockmap ../dist/latest.yml .
-grep -q "version: $VERSION" latest.yml || { echo "latest.yml is not for $VERSION"; exit 1; }
+# Windows installer
+cp ../dist/Stage-Timer-Windows-Setup.exe .
 
 # Stream Deck plugin
 cp ../dist/Stage-Timer.streamDeckPlugin .
 
-# Extras
-mkdir -p "Stage-Timer-Extras/Stream Deck icons"
-cp "START HERE.txt" ../dist/Stage-Timer.html Stage-Timer-Extras/
-cp ../streamdeck-icons/*.png "Stage-Timer-Extras/Stream Deck icons/"
-cp ../dist/Stage-Timer.streamDeckPlugin Stage-Timer-Extras/
-perl -pi -e 's/\r?\n/\r\n/' "Stage-Timer-Extras/START HERE.txt"   # readable in Windows Notepad too
-zip -r -X -q Stage-Timer-Extras.zip Stage-Timer-Extras -x "*.DS_Store"
-rm -rf Stage-Timer-Extras
+# Update info for the Windows updater, pointing at this version's release download
+grep -q "version: $VERSION" ../dist/latest.yml || { echo "dist/latest.yml is not for $VERSION"; exit 1; }
+URL="https://github.com/$REPO/releases/download/v$VERSION/Stage-Timer-Windows-Setup.exe"
+sed -E "s#^(  - url: |path: )Stage-Timer-Windows-Setup.exe#\1$URL#" ../dist/latest.yml > ../update/latest.yml
+grep -q "$URL" ../update/latest.yml || { echo "could not write update/latest.yml"; exit 1; }
 
-for z in Stage-Timer-*.zip; do unzip -tq "$z"; done
-unzip -tq Stage-Timer.streamDeckPlugin
-ls -lh Stage-Timer* latest.yml
+for z in Stage-Timer-macOS.zip Stage-Timer.streamDeckPlugin; do unzip -tq "$z"; done
+ls -lh Stage-Timer*
+echo "update/latest.yml -> $URL"

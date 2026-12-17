@@ -6,7 +6,7 @@ Three ways to use it:
 | Version | File | Stream Deck control | Install |
 |---|---|---|---|
 | **Desktop app** (recommended) | `Stage-Timer-macOS.zip` (Mac) · `Stage-Timer-Windows-Setup.exe` (Windows) | Our Stream Deck plugin, Companion, or URLs | Mac: unzip · Windows: installer |
-| **Single HTML file** | `Stage-Timer.html` (in `Stage-Timer-Extras.zip`) | Hotkeys (timer window must have focus) | none — open in Chrome/Edge/Firefox |
+| **Single HTML file** | [`dist/Stage-Timer.html`](dist/Stage-Timer.html) in this repo | Hotkeys (timer window must have focus) | none — open in Chrome/Edge/Firefox |
 | Node server (dev) | `npm start` | URLs | Node.js |
 
 ## Desktop app
@@ -56,14 +56,16 @@ npm run dist:win   # -> dist/Stage-Timer-Windows-Setup.exe + latest.yml (install
 npm run release    # all of the above, packaged into release/
 ```
 
-Releasing a new version: bump `version` in `package.json`, `npm run release`, then create a GitHub release
-`v<version>` with every file in `release/` (including `latest.yml` and the `.blockmap` — the Windows updater reads them):
+Releasing a new version: bump `version` in `package.json`, then
 
 ```bash
-gh release create v1.2.0 release/Stage-Timer-macOS.zip release/Stage-Timer-Windows-Setup.exe \
-  release/Stage-Timer-Windows-Setup.exe.blockmap release/latest.yml release/Stage-Timer.streamDeckPlugin \
-  release/Stage-Timer-Extras.zip
+npm run release     # -> release/: Stage-Timer-macOS.zip, Stage-Timer-Windows-Setup.exe, Stage-Timer.streamDeckPlugin
+gh release create v1.3.6 release/Stage-Timer-macOS.zip release/Stage-Timer-Windows-Setup.exe release/Stage-Timer.streamDeckPlugin
+git add update/latest.yml && git commit -m "Update feed 1.3.6" && git push   # after the release is up
 ```
+
+The Windows updater reads `update/latest.yml` from the `main` branch (not from the release), which points at the
+new installer. Push it only after the release exists, so nobody is sent to a file that isn't there yet.
 
 ## Run as a Node server
 
