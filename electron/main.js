@@ -112,6 +112,12 @@ async function checkForUpdates(manual) {
   }
 }
 let autoUpdater;
+// Close everything and let the installer take over. Silent install (no wizard), app reopens after.
+// The app must be fully gone before the installer copies files, or it says "cannot be closed".
+function installUpdate() {
+  if (timer) { timer.stop(); timer = null; }
+  autoUpdater.quitAndInstall(true, true);
+}
 function winUpdate(manual) {
   if (!autoUpdater) {
     autoUpdater = require('electron-updater').autoUpdater;
@@ -127,10 +133,10 @@ function winUpdate(manual) {
         message: `Stage Timer ${i.version} is ready to install`,
         detail: 'Restart now, or it installs the next time you close the app. Don\'t restart during a show!',
       });
-      if (response === 0) setImmediate(() => autoUpdater.quitAndInstall());
+      if (response === 0) setImmediate(installUpdate);
     });
   }
-  if (updateState === 'ready') return autoUpdater.quitAndInstall();
+  if (updateState === 'ready') return installUpdate();
   if (updateState !== 'idle') return;
   autoUpdater.manual = manual;
   updateState = 'checking';
@@ -285,4 +291,8 @@ function buildMenu() {
 }
 
 app.on('window-all-closed', () => app.quit());
-app.on('before-quit', () => { if (timer) timer.stop(); });
+app.on('before-quit', () => {
+  if (timer) { timer.stop(); timer = null; }
+  // safety net: if anything keeps the app alive, end it so it never blocks closing or an update
+  setTimeout(() => app.exit(0), 3000).unref();
+});
