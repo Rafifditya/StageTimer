@@ -41,10 +41,10 @@ function appIcon(name, size) {
 // small white glyph on a transparent background, for the Stream Deck app's action list
 function listSvg(id) {
   const W = Deck.C.white;
-  const inner = id === 'set'
-    ? `<text x="144" y="134" text-anchor="middle" font-family="Helvetica, Arial" font-weight="700" font-size="70" fill="${W}">5:00</text>`
+  const txt = (t) => `<text x="144" y="134" text-anchor="middle" font-family="Helvetica, Arial" font-weight="700" font-size="70" fill="${W}">${t}</text>`;
+  const inner = id === 'set' ? txt('5:00') : id === 'cue' ? txt('#3')
     : Deck.G[{ toggle: 'playpause', start: 'play', pause: 'pause', reset: 'reset', add: 'plus', sub: 'minus', remaining: 'stopwatch',
-        message: 'msg', clearmessage: 'msgclear', flash: 'flash', blackout: 'blackout', clock: 'clock', bg: 'swatch' }[id]](W);
+        message: 'msg', clearmessage: 'msgclear', flash: 'flash', blackout: 'blackout', clock: 'clock', bg: 'swatch', next: 'next', prev: 'prev' }[id]](W);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="64 30 160 160">${inner}</svg>`;
 }
 
@@ -53,6 +53,8 @@ const TIPS = {
   set: 'Set the timer to a time (optionally start it)', add: 'Add time', sub: 'Remove time',
   remaining: 'Shows the time left, live. Press to start / pause',
   message: 'Show a message to the speaker', clearmessage: 'Remove the message', flash: 'Flash the display',
+  next: 'Load the next segment of the run sheet (the key shows its name)', prev: 'Back to the previous segment of the run sheet',
+  cue: 'Load a segment of the run sheet by its number',
   blackout: 'Black out the display (press again to undo)', clock: 'Show / hide the current time', bg: 'Change the display background colour',
 };
 
@@ -70,7 +72,7 @@ const actions = Object.entries(Deck.ACTIONS).filter(([id]) => id !== 'none').map
 const manifest = {
   Name: 'Stage Timer',
   Author: 'Stage Timer',
-  Description: 'Control the Stage Timer countdown: start, pause, set time, messages, live remaining time on a key.',
+  Description: 'Control the Stage Timer countdown: start, pause, set time, run sheet, messages, live remaining time on a key.',
   Version: pkg.version.split('.').concat('0', '0', '0').slice(0, 4).join('.'),
   SDKVersion: 2,
   CodePath: 'plugin.html',

@@ -26,6 +26,11 @@
     bg: '#000000', // display background colour
     fg: '#f5f5f2', // display text colour (amber/red still used for warning/overtime)
     companion: '', // Bitfocus Companion address, e.g. http://127.0.0.1:8000 ('' = off)
+    // run sheet: the event's segments, stepped through with next / prev / cue?n=
+    cues: [], // [{ title, ms }]
+    cue: -1, // index of the loaded segment (-1 = none)
+    cueAutoStart: false, // start the timer when a segment is loaded
+    showNext: true, // show "Next: …" on the display
   };
 
   function create(saved) {
@@ -33,12 +38,13 @@
     // saved before 1.3 (no showBar yet): move the clock to the new top-centre default
     if (saved && saved.showBar === undefined && saved.clockStyle === 'big') state.clockStyle = 'top';
 
+    const parseTime = (v) => parseTimeRaw(v);
     function remaining() {
       return state.running ? state.endAt - Date.now() : state.remainingMs;
     }
 
     // "5:00", "1:30:00", "01:30:00:12", "90", "90s", "5m", "1h30m" -> ms
-    function parseTime(v) {
+    function parseTimeRaw(v) {
       if (v == null || v === '') return null;
       v = String(v).trim().toLowerCase();
       let neg = false;
@@ -80,6 +86,35 @@
       if (v == null) return;
       v = String(v).toLowerCase();
       if (v === 'top' || v === 'big' || v === 'corner') state.clockStyle = v;
+    }
+
+    // run sheet text: one segment per line (or separated by |), e.g. "Opening 5:00", "30:00 Keynote",
+    // "Q&A, 10m", "Break 15". The time is the first or last word; a plain number is minutes.
+    function parseCues(text) {
+      const out = [];
+      // a bare number in a run sheet means minutes ("Keynote 30")
+      const parseTime = (v) => (/^\d+(\.\d+)?$/.test(v) ? parseTimeRaw(String(Number(v) * 60)) : parseTimeRaw(v));
+      for (let line of String(text).split(/\r?\n|\|/)) {
+        line = line.trim();
+        if (!line) continue;
+        let m = line.match(/^(.*?)[\s,;=\t]+(\S+)$/), ms = m ? parseTime(m[2]) : null, title = m ? m[1] : '';
+        if (ms == null) { m = line.match(/^(\S+)[\s,;=\t]+(.*)$/); ms = m ? parseTime(m[1]) : null; title = m ? m[2] : ''; }
+        if (ms == null) { ms = parseTime(line); title = ''; }
+        if (ms == null || ms < 0) throw new Error(`no time in run sheet line "${line}" (write e.g. "Keynote 30:00" or "Keynote 30")`);
+        out.push({ title: title.replace(/^[-–·:\s]+|[-–·:\s]+$/g, '').slice(0, 120), ms });
+      }
+      return out.slice(0, 200);
+    }
+    // load segment i: its duration and title; start if asked (or "start on load" is on)
+    function loadCue(i, q) {
+      if (!state.cues.length) throw new Error('the run sheet is empty');
+      i = Math.max(0, Math.min(state.cues.length - 1, i));
+      const c = state.cues[i];
+      state.cue = i;
+      state.durationMs = c.ms;
+      state.title = c.title;
+      actions.reset();
+      if (boolArg(q && q.start, state.cueAutoStart)) actions.start();
     }
 
     function nudge(ms) {
@@ -130,6 +165,25 @@
         state.showClock = boolArg(q.on, !state.showClock);
         setClockStyle(q.style);
       },
+      // run sheet: cues?list=Opening 5:00|Keynote 30:00 (or POST { list } / { cues: [{title, ms}] })
+      cues(q) {
+        let list;
+        if (Array.isArray(q.cues)) list = q.cues.map((c) => ({ title: String(c.title || '').slice(0, 120), ms: Math.max(0, Number(c.ms) || 0) }));
+        else list = parseCues(q.list ?? q.text ?? '');
+        state.cues = list;
+        if (state.cue >= list.length) state.cue = -1;
+      },
+      // go to segment n (1 = first); start=1 / start=0 overrides "start on load"
+      cue(q) {
+        const n = parseInt(q.n ?? q.cue ?? q.i, 10);
+        if (!(n >= 1)) throw new Error('give n=1 for the first segment');
+        loadCue(n - 1, q);
+      },
+      next(q) {
+        if (state.cue >= state.cues.length - 1 && state.cue !== -1) throw new Error('already at the last segment');
+        loadCue(state.cue + 1, q);
+      },
+      prev(q) { loadCue(state.cue <= 0 ? 0 : state.cue - 1, q); },
       settings(q) {
         if (q.warn != null) { const w = parseTime(q.warn); if (w != null) state.warnAtSec = Math.max(0, w / 1000); }
         if (q.overtime != null) state.overtime = boolArg(q.overtime, state.overtime);
@@ -146,6 +200,8 @@
           if (u == null) throw new Error('Companion address must look like 127.0.0.1:8000 or http://192.168.1.20:8000');
           state.companion = u;
         }
+        if (q.cuestart != null) state.cueAutoStart = boolArg(q.cuestart, state.cueAutoStart);
+        if (q.shownext != null) state.showNext = boolArg(q.shownext, state.showNext);
         if (q.frames != null) state.showFrames = boolArg(q.frames, state.showFrames);
         if (q.fps != null) { const f = Math.round(Number(q.fps)); if (f >= 1 && f <= 120) state.fps = f; }
       },
@@ -167,7 +223,10 @@
     function snapshot() {
       const ms = remaining();
       // display: ready-made HH:MM:SS text and phase for simple clients (Stream Deck plugin)
-      return { ...state, remainingMs: ms, serverNow: Date.now(), display: fmt(ms, false), phase: phase(ms) };
+      const next = state.cues[state.cue + 1] || null;
+      return { ...state, remainingMs: ms, serverNow: Date.now(), display: fmt(ms, false), phase: phase(ms),
+        cueTitle: state.cue >= 0 && state.cues[state.cue] ? state.cues[state.cue].title : '',
+        nextTitle: next ? next.title : '', nextMs: next ? next.ms : null };
     }
 
     // what to store between runs

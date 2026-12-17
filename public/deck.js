@@ -20,6 +20,8 @@
     flash: (c) => `<path d="M156 56 L104 124 L142 124 L130 168 L186 96 L148 96 Z" fill="${c}"/>`,
     blackout: (c) => `<rect x="80" y="70" width="128" height="84" rx="8" fill="none" stroke="${c}" stroke-width="10"/><rect x="96" y="86" width="96" height="52" fill="#000"/><path d="M88 160 L200 64" stroke="${c}" stroke-width="10" stroke-linecap="round"/>`,
     clock: (c) => `<circle cx="144" cy="112" r="50" fill="none" stroke="${c}" stroke-width="12"/><path d="M144 82 L144 112 L166 126" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`,
+    next: (c) => `<path d="M102 66 L166 110 L102 154 Z" fill="${c}"/><rect x="174" y="66" width="18" height="88" rx="4" fill="${c}"/>`,
+    prev: (c) => `<path d="M186 66 L122 110 L186 154 Z" fill="${c}"/><rect x="96" y="66" width="18" height="88" rx="4" fill="${c}"/>`,
     swatch: (c) => `<rect x="94" y="64" width="100" height="100" rx="14" fill="${c}" stroke="#555" stroke-width="4"/>`,
   };
 
@@ -114,6 +116,20 @@
     flash: { name: 'Flash screen', path: () => '/api/flash', icon: () => ({ label: 'FLASH', color: C.amber, glyph: 'flash' }) },
     blackout: { name: 'Blackout on/off', path: () => '/api/blackout', icon: () => ({ label: 'BLACKOUT', color: C.red, glyph: 'blackout' }) },
     clock: { name: 'Current time on/off', path: () => '/api/clock', icon: () => ({ label: 'CLOCK', color: C.white, glyph: 'clock' }) },
+    // run sheet
+    next: {
+      name: 'Run sheet: next segment',
+      params: [{ key: 'start', label: 'Start right away', type: 'checkbox', def: false }],
+      path: (p) => `/api/next${p.start ? '?start=1' : ''}`,
+      icon: (p) => ({ label: p.start ? 'NEXT & GO' : 'NEXT', color: C.blue, glyph: 'next' }),
+    },
+    prev: { name: 'Run sheet: previous segment', path: () => '/api/prev', icon: () => ({ label: 'PREVIOUS', color: C.blue, glyph: 'prev' }) },
+    cue: {
+      name: 'Run sheet: go to segment',
+      params: [{ key: 'n', label: 'Segment number', type: 'number', def: 1 }, { key: 'start', label: 'Start right away', type: 'checkbox', def: false }],
+      path: (p) => `/api/cue?n=${Math.max(1, parseInt(p.n, 10) || 1)}${p.start ? '&start=1' : ''}`,
+      icon: (p) => ({ label: 'SEGMENT', color: C.blue, big: '#' + Math.max(1, parseInt(p.n, 10) || 1) }),
+    },
     bg: {
       name: 'Background colour',
       params: [{ key: 'color', label: 'Colour', type: 'color', def: '#000000' }],
@@ -143,7 +159,7 @@
     32: [
       ...LAYOUT_15,
       k('start'), k('pause'), k('sub', { s: 10 }), k('add', { s: 10 }), k('clock'), k('message', { text: 'Slow down' }), k('message', { text: 'Speak up' }), k('message', { text: 'Q&A now' }),
-      k('set', { time: '00:05:00' }), k('set', { time: '00:10:00' }), k('set', { time: '00:15:00' }), k('set', { time: '00:30:00' }), k('set', { time: '00:45:00' }), k('set', { time: '01:00:00' }), k('bg', { color: '#000000' }), k('bg', { color: '#00b140' }), k('none'),
+      k('set', { time: '00:05:00' }), k('set', { time: '00:10:00' }), k('set', { time: '00:15:00' }), k('set', { time: '00:30:00' }), k('set', { time: '00:45:00' }), k('set', { time: '01:00:00' }), k('bg', { color: '#000000' }), k('prev'), k('next'),
     ],
   };
 

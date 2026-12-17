@@ -17,7 +17,7 @@
   body {
     font-family: "SF Pro Display", "Helvetica Neue", Inter, system-ui, sans-serif;
     display: grid;
-    grid-template-rows: auto auto 1fr auto auto auto;
+    grid-template-rows: auto auto 1fr auto auto auto auto;
     user-select: none;
   }
   header {
@@ -60,6 +60,11 @@
     min-height: 0;
   }
   #msg:empty { display: none; }
+  /* run sheet: what comes after this segment */
+  #next { display: none; text-align: center; padding: 0 4vw 3vh; color: var(--dim); font-size: 4vh; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.hasnext #next { display: block; }
+  #next .k { font-size: .6em; letter-spacing: .25em; margin-right: .8em; vertical-align: .15em; }
+  #next .d { font-variant-numeric: tabular-nums; margin-left: .6em; opacity: .8; }
   #bar { height: 1.6vh; background: rgba(128,128,128,.18); display: none; }
   body.hasbar #bar { display: block; }
   #fill { height: 100%; width: 0; background: var(--fg); transition: background .3s; }
@@ -93,6 +98,7 @@
   <main><div id="time">--:--</div></main>
   <div id="bigclock"><span class="lbl">CURRENT TIME</span><span class="t" id="bigclockTime"></span></div>
   <div id="msg"></div>
+  <div id="next"><span class="k">NEXT</span><span id="nextTitle"></span><span class="d" id="nextTime"></span></div>
   <div id="bar"><div id="fill"></div></div>
   <div id="black"></div>
   <div id="status">Connection lost — retrying…</div>
@@ -107,7 +113,7 @@
   function fit() {
     // largest font size that fits 94% of width and ~62% of height
     const b = document.body.classList;
-    const W = innerWidth * 0.94, H = innerHeight * (0.62 - (b.contains('hasmsg') ? 0.12 : 0) - (b.contains('hasbigclock') ? 0.16 : 0) - (b.contains('hastopclock') ? 0.3 : 0));
+    const W = innerWidth * 0.94, H = innerHeight * (0.62 - (b.contains('hasmsg') ? 0.12 : 0) - (b.contains('hasbigclock') ? 0.16 : 0) - (b.contains('hastopclock') ? 0.3 : 0) - (b.contains('hasnext') ? 0.07 : 0));
     timeEl.style.fontSize = '100px';
     const w = timeEl.scrollWidth, h = timeEl.offsetHeight;
     const size = Math.min(100 * W / w, 100 * H / h);
@@ -151,6 +157,13 @@
       $('topclockTime').textContent = top ? now : '';
       $('topdate').textContent = top ? new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
       $('bigclockTime').textContent = big ? now : '';
+      const hasNext = s.showNext !== false && s.cue >= 0 && !!(s.cues || [])[s.cue + 1];
+      if (b.contains('hasnext') !== hasNext) { b.toggle('hasnext', hasNext); fit(); }
+      if (hasNext) {
+        const n = s.cues[s.cue + 1];
+        $('nextTitle').textContent = n.title || `Segment ${s.cue + 2}`;
+        $('nextTime').textContent = Timer.fmt(n.ms, false, false);
+      }
       if ($('msg').textContent !== (s.message || '')) {
         $('msg').textContent = s.message || '';
         b.toggle('hasmsg', !!s.message);

@@ -78,6 +78,20 @@
   #upd .top { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
   #upd .bar { height: 5px; background: #0b1424; border-radius: 3px; margin-top: 6px; overflow: hidden; }
   #upd .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+  /* run sheet */
+  #rsHead { display: flex; align-items: center; gap: 6px; }
+  #rsHead h2 { margin: 0; flex: 1; }
+  #rsList { list-style: none; margin: 6px 0 0; padding: 0; max-height: 210px; overflow: auto; border-radius: 7px; }
+  #rsList li { display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; align-items: center; padding: 6px 8px; border-top: 1px solid var(--line); cursor: pointer; }
+  #rsList li:first-child { border-top: 0; }
+  #rsList li:hover { background: #24252a; }
+  #rsList li .n { color: var(--mute); font-variant-numeric: tabular-nums; }
+  #rsList li .d { color: var(--mute); font-variant-numeric: tabular-nums; }
+  #rsList li.done { opacity: .45; }
+  #rsList li.cur { background: #16263f; box-shadow: inset 3px 0 0 var(--accent); }
+  #rsList li.cur .d { color: var(--fg); }
+  #rsEdit textarea { width: 100%; min-height: 130px; resize: vertical; background: #0c0d0e; color: var(--fg); border: 1px solid #36373c; border-radius: 6px; padding: 7px 9px; font: 13px/1.45 ui-monospace, Menlo, monospace; }
+  #rsNow { margin-top: 6px; font-size: 12px; }
   #toast { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: #333; padding: 7px 12px; border-radius: 6px; opacity: 0; transition: opacity .2s; pointer-events: none; }
 </style>
 </head>
@@ -123,6 +137,29 @@
       <button type="submit" class="small">Set</button>
       <button type="button" class="small" id="setStart">Set &amp; start</button>
     </form>
+  </section>
+
+  <section id="runSheet">
+    <div id="rsHead">
+      <h2>Run sheet</h2>
+      <button class="small" id="rsPrev" title="Previous segment">◀ Prev</button>
+      <button class="small go" id="rsNext" title="Next segment">Next ▶</button>
+      <button class="small" id="rsEditBtn">Edit</button>
+    </div>
+    <div id="rsNow" class="muted"></div>
+    <ol id="rsList"></ol>
+    <div id="rsEdit" hidden>
+      <textarea id="rsText" spellcheck="false" placeholder="One segment per line: name and time&#10;Opening 5:00&#10;Keynote 30&#10;Q&amp;A 10:00&#10;Break 15m&#10;Panel discussion 1:00:00"></textarea>
+      <div class="row" style="margin-top:5px;align-items:center">
+        <span class="muted" style="flex:1">A plain number is minutes. Paste straight from your agenda.</span>
+        <button class="small" id="rsCancel">Cancel</button>
+        <button class="small go" id="rsSave">Save</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <label><input type="checkbox" id="rsAuto"> Start timer on Next</label>
+      <label><input type="checkbox" id="rsShowNext"> Show “Next” on display</label>
+    </div>
   </section>
 
   <section>
@@ -282,10 +319,12 @@
     ['l', 'L', 'Flash', ['flash']],
     ['b', 'B', 'Blackout on/off', ['blackout']],
     ['c', 'C', 'Clock on/off', ['clock']],
+    ['n', 'N', 'Next segment', ['next']],
+    ['p', 'P', 'Previous segment', ['prev']],
   ];
   const keyMap = Object.fromEntries(HOTKEYS.map(([k, , , a]) => [k, a]));
   addEventListener('keydown', (e) => {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (keyMap[k]) { e.preventDefault(); send(...keyMap[k]); }
@@ -303,8 +342,51 @@
     ['Message', '/api/message?text=Wrap%20up'], ['Clear message', '/api/clearmessage'],
     ['Flash', '/api/flash'], ['Blackout toggle', '/api/blackout'], ['Current time on/off', '/api/clock'],
     ['Current time: top centre', '/api/clock?on=1&style=top'], ['Current time: big', '/api/clock?on=1&style=big'], ['Current time: corner', '/api/clock?on=1&style=corner'], ['Current time: hide', '/api/clock?on=0'],
+    ['Run sheet: next segment', '/api/next'], ['Run sheet: previous', '/api/prev'], ['Run sheet: go to segment 3', '/api/cue?n=3'],
+    ['Next segment and start', '/api/next?start=1'],
     ['Remaining (text)', '/api/remaining'],
   ];
+  // ---- run sheet ----
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const showErr = (r) => { if (r && !r.ok) toast(r.error); return r; };
+  $('rsNext').onclick = () => send('next').then(showErr);
+  $('rsPrev').onclick = () => send('prev').then(showErr);
+  $('rsAuto').onchange = () => send('settings', { cuestart: $('rsAuto').checked });
+  $('rsShowNext').onchange = () => send('settings', { shownext: $('rsShowNext').checked });
+  $('rsList').onclick = (e) => { const li = e.target.closest('li'); if (li) send('cue', { n: +li.dataset.n }).then(showErr); };
+  function rsEditing(on) {
+    $('rsEdit').hidden = !on; $('rsList').hidden = on;
+    $('rsEditBtn').textContent = on ? 'Editing…' : 'Edit';
+    if (on) {
+      const s = Timer.state || { cues: [] };
+      $('rsText').value = (s.cues || []).map((c) => `${c.title} ${Timer.fmt(c.ms, false, false)}`.trim()).join('\n');
+      $('rsText').focus();
+    }
+  }
+  $('rsEditBtn').onclick = () => rsEditing($('rsEdit').hidden);
+  $('rsCancel').onclick = () => rsEditing(false);
+  $('rsSave').onclick = () => send('cues', { list: $('rsText').value }).then((r) => { if (r.ok) rsEditing(false); else toast(r.error); });
+  let rsKey = '';
+  function renderRunSheet(s) {
+    const cues = s.cues || [];
+    $('rsAuto').checked = !!s.cueAutoStart;
+    $('rsShowNext').checked = s.showNext !== false;
+    $('rsPrev').disabled = s.cue <= 0;
+    $('rsNext').disabled = !cues.length || s.cue >= cues.length - 1;
+    $('rsNext').textContent = s.cue === -1 && cues.length ? 'Start ▶' : 'Next ▶';
+    const cur = cues[s.cue], nxt = cues[s.cue + 1];
+    $('rsNow').innerHTML = !cues.length ? 'No segments yet. Click <b>Edit</b> and type your event, one line each.'
+      : (cur ? `Now: <b style="color:var(--fg)">${esc(cur.title || 'Segment ' + (s.cue + 1))}</b> (${s.cue + 1} of ${cues.length})` : `${cues.length} segments. Press <b>Start ▶</b> to load the first.`)
+        + (nxt ? ` · Next: ${esc(nxt.title || 'Segment ' + (s.cue + 2))} ${Timer.fmt(nxt.ms, false, false)}` : cur ? ' · last segment' : '');
+    const key = JSON.stringify([cues, s.cue]);
+    if (key === rsKey) return;
+    rsKey = key;
+    $('rsList').innerHTML = cues.map((c, i) =>
+      `<li data-n="${i + 1}" class="${i === s.cue ? 'cur' : i < s.cue ? 'done' : ''}" title="Load this segment"><span class="n">${i + 1}</span><span>${esc(c.title || '—')}</span><span class="d">${Timer.fmt(c.ms, false, false)}</span></li>`).join('');
+    const curLi = $('rsList').querySelector('.cur');
+    if (curLi) curLi.scrollIntoView({ block: 'nearest' });
+  }
+
   // ---- Stream Deck / Bitfocus Companion ----
   $('deckSetupBtn').onclick = () => window.open('/streamdeck', 'timerStreamDeck');
   $('companionForm').onsubmit = (e) => {
@@ -402,6 +484,7 @@
       $('overtimeInput').checked = s.overtime;
       fieldsFilled = true;
     }
+    renderRunSheet(s);
     $('blackoutBtn').classList.toggle('on', s.blackout);
     $('clockBtn').classList.toggle('on', s.showClock);
     $('clockShowInput').checked = !!s.showClock;

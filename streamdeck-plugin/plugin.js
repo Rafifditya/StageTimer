@@ -47,6 +47,7 @@ async function setKeyImage(context, spec) {
   const png = await svgToPng(svg);
   if (png && keys.get(context) === k && k.lastSvg === svg) send({ event: 'setImage', context, payload: { image: png, target: 0 } });
 }
+const LIVE = new Set(['remaining', 'next']); // keys updated from the timer's state
 function paintStatic(context) {
   const k = keys.get(context);
   if (!k || k.action === 'remaining') return;
@@ -72,12 +73,20 @@ async function press(context) {
 const PHASE_COLOR = { ok: Deck.C.green, warn: Deck.C.amber, over: Deck.C.red };
 let pollTimer = null, online = null;
 async function poll() {
-  const live = [...keys.entries()].filter(([, k]) => k.action === 'remaining');
+  const live = [...keys.entries()].filter(([, k]) => LIVE.has(k.action));
   if (!live.length) { pollTimer = null; return; }
   let st = null;
   try { st = await fetch(timerUrl + '/api/state', { signal: AbortSignal.timeout(1500) }).then((r) => r.json()); } catch (_) {}
   online = !!st;
-  for (const [context] of live) {
+  for (const [context, k] of live) {
+    if (k.action === 'next') { // shows the name of the segment it will load
+      const base = Deck.keyIcon({ action: 'next', params: k.settings });
+      const cues = (st && st.cues) || [];
+      let label = base.label;
+      if (st && cues.length) label = st.cue >= cues.length - 1 ? 'LAST ONE' : (st.nextTitle || `SEGMENT ${st.cue + 2}`).toUpperCase().slice(0, 13);
+      setKeyImage(context, { ...base, label, color: st && cues.length && st.cue >= cues.length - 1 ? Deck.C.grey : base.color });
+      continue;
+    }
     if (!st) setKeyImage(context, { live: '--:--:--', label: 'NO TIMER', color: Deck.C.grey });
     else {
       const label = st.blackout ? 'BLACKOUT' : st.running ? (st.phase === 'over' ? 'OVERTIME' : 'REMAINING') : 'PAUSED';

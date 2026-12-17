@@ -25,6 +25,7 @@
 - **Colours that warn the speaker**: white, then **amber** near the end (default 1:00), then **red** counting into overtime
 - **Current time and date** on top, or as a big clock, or in a corner
 - **Messages to the speaker** (“Wrap up”, “5 minutes left”…), **flash**, and **blackout**
+- **Run sheet**: type your event's segments once, then step through them with **Next** (control panel, Stream Deck or URL); the display shows what's next
 - **Quick add** +5 / +10 / +15 / +30 / +45 / +60 min and preset times
 - **Stream Deck plugin** with live keys, **Bitfocus Companion** support, or plain HTTP URLs
 - Any background / text colour (chroma green for video works)
@@ -64,14 +65,34 @@ Get the files from the **[latest release](https://github.com/Rafifditya/StageTim
 2. Click a time (or **+5**, **+10**…) and press **Start**.
 3. Choose the screen in the **Display** menu; turn things on and off in **Display settings**.
 
-Keyboard in the control panel: `Space` start/pause · `R` reset · `↑`/`↓` ±1 min · `→`/`←` ±10 s · `B` blackout · `F` flash
+Keyboard in the control panel: `N` / `P` next / previous segment · `Space` start/pause · `R` reset · `↑`/`↓` ±1 min · `→`/`←` ±10 s · `B` blackout · `F` flash
+
+## 📋 Run sheet
+
+Plan the whole event once, then press **Next** between talks.
+
+1. In the control panel, **Run sheet → Edit**, and type one segment per line, name and time:
+   ```
+   Opening 5:00
+   Keynote 30
+   Q&A 10:00
+   Coffee break 15m
+   Panel discussion 1:00:00
+   ```
+   A plain number is minutes; you can paste straight from your agenda.
+2. Press **Start ▶** / **Next ▶** (or click a segment). The timer loads that segment's time, and its name appears top-left on the display.
+3. The display shows **NEXT  Q&A 10:00** under the countdown (turn off with *Show “Next” on display*).
+   Tick *Start timer on Next* to start counting as soon as a segment loads.
+
+On the Stream Deck, use **Run sheet: next segment** (the key shows the name of the segment it will load),
+**previous segment**, or **go to segment #**.
 
 ## 🎛 Stream Deck
 
 1. Install `Stage-Timer.streamDeckPlugin` (or in the app: **Help → Install Stream Deck plugin**).
 2. A **Stage Timer** category appears in the Stream Deck app. Drag actions onto keys:
    Start/pause, Start, Pause, Reset, Set time, Add time, Remove time, **Remaining time (live)**,
-   Message, Clear message, Flash, Blackout, Current time, Background colour.
+   Message, Clear message, Flash, Blackout, Current time, Background colour, and the run sheet's **Next** / **Previous** / **Go to segment**.
 3. Keys show icons, and the live key counts down and turns amber / red.
 
 Stage Timer must be open (installed or portable, either works). Timer on another computer? Set **Timer address**
@@ -114,6 +135,10 @@ Works with Companion, BarRaider's *API Ticker* / *Web Requests* Stream Deck plug
 | +5 / +10 / +15 / +30 / +45 / +60 min | `http://127.0.0.1:7070/api/add?m=5` … `?m=60` |
 | Progress bar on / off | `http://127.0.0.1:7070/api/settings?bar=1` / `?bar=0` (off by default) |
 | Always show hours on / off | `http://127.0.0.1:7070/api/settings?hours=1` / `?hours=0` (off: `MM:SS` while under an hour) |
+| Run sheet: next / previous segment | `http://127.0.0.1:7070/api/next` / `.../api/prev` (add `?start=1` to start it) |
+| Run sheet: go to segment 3 | `http://127.0.0.1:7070/api/cue?n=3` |
+| Run sheet: replace the list | `http://127.0.0.1:7070/api/cues?list=Opening%205:00\|Keynote%2030` (segments separated by `\|`) |
+| Run sheet options | `/api/settings?cuestart=1` start on Next · `/api/settings?shownext=0` hide “Next” on the display |
 | Remaining time as text | `http://127.0.0.1:7070/api/remaining` |
 
 `/api/remaining` returns plain text like `00:04:59` — point the API Ticker plugin's
@@ -164,6 +189,7 @@ the second screen → press **F**. Control it with the Stream Deck **Hotkey** ac
 | ↑ / ↓ | ±1 min | M / X | “Wrap up” message / clear |
 | → / ← | ±10 s | L | Flash |
 | B | Blackout | C | Clock |
+| N | Next segment | P | Previous segment |
 
 Hotkeys go to the focused window, so click the display once and leave it focused.
 
