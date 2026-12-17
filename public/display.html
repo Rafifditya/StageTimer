@@ -21,12 +21,15 @@
     user-select: none;
   }
   header {
-    display: flex; justify-content: space-between; align-items: baseline;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline;
     padding: 2.5vh 3vw 0; color: var(--dim);
     font-size: 3.2vh; font-weight: 500; letter-spacing: .02em;
     min-height: 6vh;
   }
-  #clock { font-variant-numeric: tabular-nums; }
+  #title { justify-self: start; }
+  #clock { justify-self: end; font-variant-numeric: tabular-nums; }
+  /* current time, top centre */
+  #topclock { justify-self: center; font-variant-numeric: tabular-nums; color: var(--fg); opacity: .8; font-size: 6vh; font-weight: 600; line-height: 1; }
   #bigclock {
     text-align: center; padding: 0 4vw 2.5vh; color: var(--fg);
     font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1;
@@ -53,7 +56,8 @@
     min-height: 0;
   }
   #msg:empty { display: none; }
-  #bar { height: 1.6vh; background: rgba(128,128,128,.18); }
+  #bar { height: 1.6vh; background: rgba(128,128,128,.18); display: none; }
+  body.hasbar #bar { display: block; }
   #fill { height: 100%; width: 0; background: var(--fg); transition: background .3s; }
   body.warn #fill { background: var(--warn); }
   body.over #fill { background: var(--over); }
@@ -74,13 +78,13 @@
   body.offline #status { display: block; }
 
   #hint {
-    position: fixed; top: 1em; left: 50%; transform: translateX(-50%);
+    position: fixed; bottom: 1em; left: 50%; transform: translateX(-50%);
     color: #555; font: 13px system-ui; transition: opacity 1s; pointer-events: none;
   }
 </style>
 </head>
 <body class="paused">
-  <header><span id="title"></span><span id="clock"></span></header>
+  <header><span id="title"></span><span id="topclock"></span><span id="clock"></span></header>
   <main><div id="time">--:--</div></main>
   <div id="bigclock"><span class="lbl">CURRENT TIME</span><span class="t" id="bigclockTime"></span></div>
   <div id="msg"></div>
@@ -132,10 +136,13 @@
       }
       if (s.fg) document.documentElement.style.setProperty('--fg', s.fg);
       $('title').textContent = s.title || '';
-      const big = !!s.showClock && s.clockStyle !== 'corner';
+      b.toggle('hasbar', !!s.showBar);
+      const big = !!s.showClock && s.clockStyle === 'big';
+      const top = !!s.showClock && (s.clockStyle === 'top' || !s.clockStyle);
       if (b.contains('hasbigclock') !== big) { b.toggle('hasbigclock', big); fit(); }
       const now = s.showClock ? clockText(s) : '';
-      $('clock').textContent = s.showClock && !big ? now : '';
+      $('clock').textContent = s.showClock && s.clockStyle === 'corner' ? now : '';
+      $('topclock').textContent = top ? now : '';
       $('bigclockTime').textContent = big ? now : '';
       if ($('msg').textContent !== (s.message || '')) {
         $('msg').textContent = s.message || '';

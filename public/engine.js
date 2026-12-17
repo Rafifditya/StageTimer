@@ -13,7 +13,8 @@
     flashUntil: 0,
     blackout: false,
     showClock: false, // show the current time on the display
-    clockStyle: 'big', // 'big' = under the countdown, 'corner' = small, top-right
+    clockStyle: 'top', // 'top' = top centre, 'big' = large under the countdown, 'corner' = small, top-right
+    showBar: false, // progress bar along the bottom of the display
     clock24: true, // 24-hour (14:05:09) or 12-hour (2:05:09 PM)
     clockSeconds: true,
     warnAtSec: 60, // turn amber at/below this
@@ -28,6 +29,8 @@
 
   function create(saved) {
     const state = { ...defaults, ...(saved || {}), running: false, endAt: null, flashUntil: 0 };
+    // saved before 1.3 (no showBar yet): move the clock to the new top-centre default
+    if (saved && saved.showBar === undefined && saved.clockStyle === 'big') state.clockStyle = 'top';
 
     function remaining() {
       return state.running ? state.endAt - Date.now() : state.remainingMs;
@@ -72,7 +75,7 @@
     function setClockStyle(v) {
       if (v == null) return;
       v = String(v).toLowerCase();
-      if (v === 'big' || v === 'corner') state.clockStyle = v;
+      if (v === 'top' || v === 'big' || v === 'corner') state.clockStyle = v;
     }
 
     function nudge(ms) {
@@ -118,7 +121,7 @@
       clearmessage() { state.message = ''; },
       flash(q) { state.flashUntil = Date.now() + (parseTime(q.time ?? q.s) ?? 3000); },
       blackout(q) { state.blackout = boolArg(q.on, !state.blackout); },
-      // clock?on=1&style=big|corner
+      // clock?on=1&style=top|big|corner
       clock(q) {
         state.showClock = boolArg(q.on, !state.showClock);
         setClockStyle(q.style);
@@ -126,6 +129,7 @@
       settings(q) {
         if (q.warn != null) { const w = parseTime(q.warn); if (w != null) state.warnAtSec = Math.max(0, w / 1000); }
         if (q.overtime != null) state.overtime = boolArg(q.overtime, state.overtime);
+        if (q.bar != null) state.showBar = boolArg(q.bar, state.showBar);
         if (q.title != null) state.title = String(q.title).slice(0, 120);
         if (q.bg != null) { const c = hexColor(q.bg); if (c) state.bg = c; }
         if (q.fg != null) { const c = hexColor(q.fg); if (c) state.fg = c; }

@@ -137,7 +137,9 @@ Avoid the built-in **Website** action: it opens a browser tab for every press.
 | Flash screen (3 s) | `http://127.0.0.1:7070/api/flash` |
 | Blackout on/off | `http://127.0.0.1:7070/api/blackout` (or `?on=1` / `?on=0`) |
 | Current time on/off | `http://127.0.0.1:7070/api/clock` |
-| Current time big / corner | `.../api/clock?on=1&style=big` / `.../api/clock?on=1&style=corner` |
+| Current time top centre / big / corner | `.../api/clock?on=1&style=top` / `style=big` / `style=corner` |
+| +5 / +10 / +15 / +30 / +45 / +60 min | `http://127.0.0.1:7070/api/add?m=5` … `?m=60` |
+| Progress bar on / off | `http://127.0.0.1:7070/api/settings?bar=1` / `?bar=0` (off by default) |
 | Remaining time as text | `http://127.0.0.1:7070/api/remaining` |
 
 `/api/remaining` returns plain text like `00:04:59` — point the API Ticker plugin's
@@ -155,11 +157,11 @@ Ready-made 288×288 icons are in `streamdeck-icons/`. File numbers match the key
 
 | | col 1 | col 2 | col 3 | col 4 | col 5 |
 |---|---|---|---|---|---|
-| **row 1** | 01 Start/Pause `/api/toggle` | 02 Reset `/api/reset` | 03 −1 min `/api/sub?s=60` | 04 +1 min `/api/add?s=60` | 05 Remaining `/api/remaining` (API Ticker) |
-| **row 2** | 06 Set 5 `/api/set?m=5` | 07 Set 10 `/api/set?m=10` | 08 Set 15 `/api/set?m=15` | 09 Set 30 `/api/set?m=30` | 10 Set 60 `/api/set?m=60` |
-| **row 3** | 11 Wrap up `/api/message?text=Wrap%20up` | 12 Clear msg `/api/clearmessage` | 13 Flash `/api/flash` | 14 Blackout `/api/blackout` | 15 Clock `/api/clock` |
+| **row 1** | 01 Start/Pause `/api/toggle` | 02 Reset `/api/reset` | 03 −1 min `/api/sub?s=60` | 04 +1 min `/api/add?s=60` | 05 Remaining (live) |
+| **row 2** | 06 +5 `/api/add?m=5` | 07 +10 `/api/add?m=10` | 08 +15 `/api/add?m=15` | 09 +30 `/api/add?m=30` | 10 +45 `/api/add?m=45` |
+| **row 3** | 11 +60 `/api/add?m=60` | 12 Wrap up `/api/message?text=Wrap%20up` | 13 Clear msg `/api/clearmessage` | 14 Flash `/api/flash` | 15 Blackout `/api/blackout` |
 
-`x-*` files are extras (separate Start/Pause, ±10 s, 1/3/20/45 min).
+`x-*` files are extras (separate Start / Pause, Clock, ±10 s, Set 5/10/15/30/45/60 min).
 
 To put an icon on a key: select the key in the Stream Deck app → click the small image
 square in the settings panel → **Set from File…** → pick the PNG. Clear the key's *Title*

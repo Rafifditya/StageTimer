@@ -7,37 +7,27 @@ const path = require('path');
 const OUT = path.join(__dirname, '..', 'streamdeck-icons');
 fs.mkdirSync(OUT, { recursive: true });
 
-const { C, iconSvg } = require('../public/deck.js');
+const Deck = require('../public/deck.js');
+const { iconSvg } = Deck;
 
 function icon({ file, ...spec }) {
   fs.writeFileSync(path.join(OUT, file + '.svg'), iconSvg(spec));
 }
 
-const icons = [
-  { file: '01-start-pause', label: 'START/PAUSE', color: C.green, glyph: 'playpause' },
-  { file: '02-reset', label: 'RESET', color: C.white, glyph: 'reset' },
-  { file: '03-minus-1m', label: '−1 MIN', color: C.amber, glyph: 'minus' },
-  { file: '04-plus-1m', label: '+1 MIN', color: C.green, glyph: 'plus' },
-  { file: '05-live-time', label: 'REMAINING', color: C.blue, glyph: 'stopwatch' },
-  { file: '06-set-5m', label: 'SET', color: C.blue, big: '5', sub: 'MIN' },
-  { file: '07-set-10m', label: 'SET', color: C.blue, big: '10', sub: 'MIN' },
-  { file: '08-set-15m', label: 'SET', color: C.blue, big: '15', sub: 'MIN' },
-  { file: '09-set-30m', label: 'SET', color: C.blue, big: '30', sub: 'MIN' },
-  { file: '10-set-60m', label: 'SET', color: C.blue, big: '60', sub: 'MIN' },
-  { file: '11-msg-wrap-up', label: 'WRAP UP', color: C.purple, glyph: 'msg' },
-  { file: '12-msg-clear', label: 'CLEAR MSG', color: C.grey, glyph: 'msgclear' },
-  { file: '13-flash', label: 'FLASH', color: C.amber, glyph: 'flash' },
-  { file: '14-blackout', label: 'BLACKOUT', color: C.red, glyph: 'blackout' },
-  { file: '15-clock', label: 'CLOCK', color: C.white, glyph: 'clock' },
-  // extras
-  { file: 'x-start', label: 'START', color: C.green, glyph: 'play' },
-  { file: 'x-pause', label: 'PAUSE', color: C.amber, glyph: 'pause' },
-  { file: 'x-plus-10s', label: '+10 SEC', color: C.green, glyph: 'plus' },
-  { file: 'x-minus-10s', label: '−10 SEC', color: C.amber, glyph: 'minus' },
-  { file: 'x-set-1m', label: 'SET', color: C.blue, big: '1', sub: 'MIN' },
-  { file: 'x-set-3m', label: 'SET', color: C.blue, big: '3', sub: 'MIN' },
-  { file: 'x-set-20m', label: 'SET', color: C.blue, big: '20', sub: 'MIN' },
-  { file: 'x-set-45m', label: 'SET', color: C.blue, big: '45', sub: 'MIN' },
-];
+// 01–15 follow the default 15-key layout (same as the setup page); x-* are extras
+const name = (k) => {
+  const p = { ...Deck.defaultParams(k.action), ...k.params };
+  if (k.action === 'add' || k.action === 'sub') return `${k.action === 'add' ? 'plus' : 'minus'}-${p.s % 60 ? p.s + 's' : p.s / 60 + 'm'}`;
+  if (k.action === 'set') return 'set-' + p.time.replace(/:/g, '');
+  if (k.action === 'message') return 'msg-' + String(p.text).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return { toggle: 'start-pause', remaining: 'live-time', clearmessage: 'msg-clear' }[k.action] || k.action;
+};
+const pad = (n) => String(n).padStart(2, '0');
+const icons = Deck.LAYOUTS[15].map((k, i) => ({ file: `${pad(i + 1)}-${name(k)}`, ...Deck.keyIcon(k) }));
+for (const k of [
+  { action: 'start' }, { action: 'pause' }, { action: 'clock' },
+  { action: 'add', params: { s: 10 } }, { action: 'sub', params: { s: 10 } },
+  ...['00:05:00', '00:10:00', '00:15:00', '00:30:00', '00:45:00', '01:00:00'].map((time) => ({ action: 'set', params: { time } })),
+]) icons.push({ file: 'x-' + name(k), ...Deck.keyIcon(k) });
 icons.forEach(icon);
 console.log(`wrote ${icons.length} SVG icons to ${OUT}`);

@@ -7,62 +7,77 @@
 <style>
   :root {
     --bg: #111214; --panel: #1b1c1f; --line: #2a2b2f; --fg: #e9e9e6; --mute: #8b8c90;
-    --accent: #3d8bfd; --go: #1fae5b; --warn: #ffb020; --over: #ff3b30;
+    --accent: #3d8bfd; --go: #1fae5b; --warn: #ffb020; --over: #ff3b30; --btn: #26272b;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, -apple-system, sans-serif; }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; grid-template-columns: 1.3fr 1fr; }
-  @media (max-width: 820px) { .wrap { grid-template-columns: 1fr; } }
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
-  h2 { margin: 0 0 12px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--mute); font-weight: 600; }
-  .full { grid-column: 1 / -1; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 13px/1.35 system-ui, -apple-system, sans-serif; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 10px; display: grid; gap: 8px; }
+  section, details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  h2 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--mute); font-weight: 600; }
+  * + h2 { margin-top: 10px; }
+  summary { cursor: pointer; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--mute); font-weight: 600; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: '▸'; display: inline-block; width: 14px; transition: transform .15s; }
+  details[open] summary::before { transform: rotate(90deg); }
+  details[open] summary { margin-bottom: 8px; }
 
-  #preview { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  #big { font-size: 76px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  /* time */
+  #head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #big { font-size: 54px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -.01em; }
   body.warn #big { color: var(--warn); } body.over #big { color: var(--over); }
-  #meta { color: var(--mute); text-align: right; }
-  #pbar { height: 6px; background: #000; border-radius: 3px; margin-top: 14px; overflow: hidden; }
+  #meta { color: var(--mute); font-size: 12px; text-align: right; white-space: nowrap; }
+  #pbar { height: 4px; background: #000; border-radius: 2px; margin-top: 8px; overflow: hidden; }
   #pfill { height: 100%; background: var(--fg); width: 0; }
   body.warn #pfill { background: var(--warn); } body.over #pfill { background: var(--over); }
+  .chips { display: flex; gap: 4px; margin-top: 8px; }
+  .chips button { flex: 1; padding: 5px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
 
-  .row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .row + .row { margin-top: 8px; }
+  /* buttons */
+  .row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .row + .row { margin-top: 5px; }
+  .grid { display: grid; gap: 5px; }
+  .grid + .grid, .row + .grid, .grid + .row { margin-top: 5px; }
+  .g2 { grid-template-columns: 3fr 1fr; } .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g5 { grid-template-columns: repeat(5, 1fr); } .g6 { grid-template-columns: repeat(6, 1fr); }
   button {
-    background: #2a2b30; color: var(--fg); border: 1px solid #36373c; border-radius: 7px;
-    padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; min-width: 56px;
+    background: var(--btn); color: var(--fg); border: 1px solid #34353a; border-radius: 7px;
+    padding: 7px 6px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
   }
-  button:hover { background: #33343a; }
+  button:hover { background: #303137; }
   button:active { transform: translateY(1px); }
-  button.go { background: var(--go); border-color: var(--go); color: #fff; min-width: 120px; }
+  button.go { background: var(--go); border-color: var(--go); color: #fff; }
   button.go.running { background: var(--warn); border-color: var(--warn); color: #111; }
-  button.big { padding: 14px 18px; font-size: 16px; }
-  button.on { background: var(--accent); border-color: var(--accent); }
-  input[type=color] { width: 44px; height: 34px; padding: 2px; background: #0c0d0e; border: 1px solid #36373c; border-radius: 7px; cursor: pointer; }
-  .swatch { min-width: 0; padding: 6px 10px; font-size: 12px; }
-  .swatch i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1px solid #555; }
-  select { background: #0c0d0e; color: var(--fg); border: 1px solid #36373c; border-radius: 7px; padding: 9px 8px; font: inherit; }
+  button.big { padding: 11px 8px; font-size: 16px; }
+  button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.add { color: #8fe3b0; } button.sub { color: #ffc96b; }
+  button.small { padding: 5px 8px; font-size: 12px; }
+  input[type=color] { width: 36px; height: 28px; padding: 2px; background: #0c0d0e; border: 1px solid #36373c; border-radius: 6px; cursor: pointer; }
+  .swatch { padding: 4px 7px; font-size: 11px; }
+  .swatch i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; border: 1px solid #555; }
+  select { background: #0c0d0e; color: var(--fg); border: 1px solid #36373c; border-radius: 6px; padding: 5px 6px; font: inherit; }
   input[type=text], input[type=number] {
-    background: #0c0d0e; color: var(--fg); border: 1px solid #36373c; border-radius: 7px;
-    padding: 10px 12px; font: inherit; flex: 1; min-width: 0;
+    background: #0c0d0e; color: var(--fg); border: 1px solid #36373c; border-radius: 6px;
+    padding: 7px 9px; font: inherit; flex: 1; min-width: 0;
   }
-  label { display: flex; align-items: center; gap: 8px; color: var(--mute); }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--over); display: inline-block; margin-right: 6px; }
+  label { display: flex; align-items: center; gap: 6px; color: var(--mute); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--over); display: inline-block; margin-right: 5px; }
   .dot.ok { background: var(--go); }
+  .muted { color: var(--mute); }
 
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  td { padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; }
-  td:first-child { color: var(--mute); white-space: nowrap; width: 1%; padding-right: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  td { padding: 5px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+  td:first-child { color: var(--mute); white-space: nowrap; width: 1%; padding-right: 10px; }
   code { font-family: ui-monospace, Menlo, monospace; color: #cfe1ff; word-break: break-all; cursor: pointer; }
   code:hover { text-decoration: underline; }
-  .kbd { font-family: ui-monospace, Menlo, monospace; background: #2a2b30; border-radius: 4px; padding: 1px 6px; }
-  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #333; padding: 8px 14px; border-radius: 6px; opacity: 0; transition: opacity .2s; }
+  .kbd { font-family: ui-monospace, Menlo, monospace; background: #2a2b30; border-radius: 4px; padding: 0 5px; }
+  #toast { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: #333; padding: 7px 12px; border-radius: 6px; opacity: 0; transition: opacity .2s; pointer-events: none; }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <section class="full">
-    <div id="preview">
+  <section>
+    <div id="head">
       <div id="big">--:--</div>
       <div id="meta">
         <div><span class="dot" id="conn"></span><span id="connText">connecting…</span></div>
@@ -71,118 +86,114 @@
       </div>
     </div>
     <div id="pbar"><div id="pfill"></div></div>
-  </section>
-
-  <section>
-    <h2>Transport</h2>
-    <div class="row">
-      <button class="go big" id="toggle">Start</button>
-      <button class="big" data-a="reset">Reset</button>
-    </div>
-    <div class="row">
-      <button data-a="sub" data-p='{"s":"60"}'>−1m</button>
-      <button data-a="sub" data-p='{"s":"10"}'>−10s</button>
-      <button data-a="add" data-p='{"s":"10"}'>+10s</button>
-      <button data-a="add" data-p='{"s":"60"}'>+1m</button>
-      <button data-a="add" data-p='{"s":"300"}'>+5m</button>
-    </div>
-
-    <h2 style="margin-top:20px">Set time</h2>
-    <div class="row" id="presets"></div>
-    <form class="row" id="setForm">
-      <input type="text" id="setInput" placeholder="e.g. 7:30, 90, 1h15m, 01:00:00">
-      <button type="submit">Set</button>
-      <button type="button" id="setStart">Set &amp; start</button>
-    </form>
-  </section>
-
-  <section>
-    <h2>Display</h2>
-    <div class="row">
-      <button id="openDisplay">Open display window</button>
+    <div class="chips">
+      <button id="openDisplay" title="Open the display window">Display</button>
       <button data-a="flash">Flash</button>
       <button id="blackoutBtn" data-a="blackout">Blackout</button>
       <button id="clockBtn" data-a="clock">Clock</button>
     </div>
+  </section>
 
-    <h2 style="margin-top:20px">Current time</h2>
-    <div class="row">
-      <label><input type="checkbox" id="clockShowInput"> Show current time</label>
-      <label>Style <select id="clockStyleInput">
-        <option value="big">Big, under the timer</option>
-        <option value="corner">Small, top-right corner</option>
-      </select></label>
+  <section>
+    <div class="grid g2">
+      <button class="go big" id="toggle">Start</button>
+      <button class="big" data-a="reset">Reset</button>
     </div>
-    <div class="row">
-      <label><input type="checkbox" id="clock24Input"> 24-hour</label>
-      <label><input type="checkbox" id="clockSecInput"> Seconds</label>
-      <span id="clockPreview" style="color:var(--mute);font-variant-numeric:tabular-nums"></span>
+    <div class="grid g4">
+      <button class="sub" data-a="sub" data-p='{"s":"60"}'>−1m</button>
+      <button class="sub" data-a="sub" data-p='{"s":"10"}'>−10s</button>
+      <button class="add" data-a="add" data-p='{"s":"10"}'>+10s</button>
+      <button class="add" data-a="add" data-p='{"s":"60"}'>+1m</button>
     </div>
+    <h2>Add time</h2>
+    <div class="grid g6" id="quickAdd"></div>
+    <h2>Set time</h2>
+    <div class="grid g5" id="presets"></div>
+    <form class="row" id="setForm" style="margin-top:5px">
+      <input type="text" id="setInput" placeholder="7:30, 90, 1h15m, 01:00:00">
+      <button type="submit" class="small">Set</button>
+      <button type="button" class="small" id="setStart">Set &amp; start</button>
+    </form>
+  </section>
 
-    <h2 style="margin-top:20px">Message to speaker</h2>
+  <section>
+    <h2>Message to speaker</h2>
     <form class="row" id="msgForm">
       <input type="text" id="msgInput" placeholder="Type a message…">
-      <button type="submit">Send</button>
-      <button type="button" data-a="clearmessage">Clear</button>
+      <button type="submit" class="small">Send</button>
+      <button type="button" class="small" data-a="clearmessage">Clear</button>
     </form>
-    <div class="row" id="quickMsgs"></div>
+    <div class="row" id="quickMsgs" style="margin-top:5px"></div>
+  </section>
 
-    <h2 style="margin-top:20px">Settings</h2>
+  <details id="settingsBox">
+    <summary>Display settings</summary>
+    <h2>Current time</h2>
     <div class="row">
-      <label>Title <input type="text" id="titleInput" placeholder="optional, shown top-left"></label>
+      <label><input type="checkbox" id="clockShowInput"> Show</label>
+      <select id="clockStyleInput">
+        <option value="top">Top centre</option>
+        <option value="big">Big, under the timer</option>
+        <option value="corner">Small, top-right</option>
+      </select>
+      <label><input type="checkbox" id="clock24Input"> 24h</label>
+      <label><input type="checkbox" id="clockSecInput"> Seconds</label>
+    </div>
+    <div class="muted" id="clockPreview" style="margin-top:4px;font-variant-numeric:tabular-nums"></div>
+    <h2>Look</h2>
+    <div class="row">
+      <label style="flex:1">Title <input type="text" id="titleInput" placeholder="optional, top-left"></label>
     </div>
     <div class="row">
       <label>Background <input type="color" id="bgInput"></label>
       <label>Text <input type="color" id="fgInput"></label>
     </div>
     <div class="row" id="bgPresets"></div>
+    <h2>Timing</h2>
     <div class="row">
-      <label>Amber at <input type="text" id="warnInput" style="width:80px;flex:none"></label>
+      <label>Amber at <input type="text" id="warnInput" style="width:76px;flex:none"></label>
+      <label><input type="checkbox" id="overtimeInput"> Count up past zero</label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="barInput"> Progress bar at the bottom</label>
+    </div>
+    <div class="row">
       <label><input type="checkbox" id="framesInput"> Show frames</label>
       <label>FPS <select id="fpsInput">
         <option>24</option><option>25</option><option>30</option><option>50</option><option>60</option>
       </select></label>
-      <label><input type="checkbox" id="overtimeInput"> Count up past zero</label>
     </div>
-  </section>
+  </details>
 
-  <section class="full" id="companionSection">
-    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
-      <h2 style="margin:0">Stream Deck &amp; Bitfocus Companion</h2>
-      <button class="go" id="deckSetupBtn" style="min-width:0">Open Stream Deck setup →</button>
-    </div>
-    <p style="margin:0 0 10px;color:var(--mute)">
-      The setup page lays out your keys and gives the exact steps — for the Stream Deck app on its own, or with Bitfocus Companion.
-    </p>
+  <details id="companionSection">
+    <summary>Stream Deck &amp; Companion</summary>
+    <button class="go" id="deckSetupBtn" style="width:100%">Open Stream Deck setup →</button>
+    <p class="muted" style="margin:6px 0 8px">Key layout, our Stream Deck plugin, and exact steps for the Stream Deck app or Bitfocus Companion.</p>
     <table>
       <tr><td>Timer address</td><td id="baseUrls"></td></tr>
-      <tr><td>Live time on buttons</td><td>
+      <tr><td>Companion<br>live time</td><td>
         <form class="row" id="companionForm" style="margin:0">
-          <input type="text" id="companionInput" placeholder="Companion address, e.g. 127.0.0.1:8000 (leave empty = off)">
-          <button type="submit">Save</button>
-          <button type="button" id="companionLocal" title="Companion on this computer, default port 8000">This computer (8000)</button>
+          <input type="text" id="companionInput" placeholder="127.0.0.1:8000 (empty = off)">
+          <button type="submit" class="small">Save</button>
+          <button type="button" class="small" id="companionLocal" title="Companion on this computer, default port 8000">This PC</button>
         </form>
-        <div id="companionStatus" style="margin-top:6px;color:var(--mute)"></div>
+        <div id="companionStatus" class="muted" style="margin-top:4px"></div>
       </td></tr>
       <tr><td>Button text</td><td>
-        Create these <b>custom variables</b> in Companion (Variables → Custom Variables), then use them in a button's text:<br>
-        <code>$(custom:timer_remaining)</code> 00:04:59 ·
-        <code>$(custom:timer_status)</code> running / paused ·
-        <code>$(custom:timer_phase)</code> ok / warn / over ·
-        <code>$(custom:timer_duration)</code> ·
-        <code>$(custom:timer_message)</code>
+        Custom variables in Companion:
+        <code>$(custom:timer_remaining)</code> <code>$(custom:timer_status)</code> <code>$(custom:timer_phase)</code>
+        <code>$(custom:timer_duration)</code> <code>$(custom:timer_message)</code>
       </td></tr>
     </table>
-  </section>
+  </details>
 
-  <section class="full">
-    <h2 id="apiTitle">Stream Deck buttons — click a URL to copy</h2>
+  <details id="apiBox">
+    <summary id="apiTitle">Button URLs &amp; keyboard</summary>
     <table id="api"></table>
-    <p style="color:var(--mute);margin:12px 0 0" id="keysLine"></p>
-  </section>
+    <p class="muted" style="margin:8px 0 0" id="keysLine"></p>
+  </details>
 </div>
 <div id="toast"></div>
-
 <script src="/timer.js"></script>
 <script>
   const ORIGIN = location.origin.replace('//localhost:', '//127.0.0.1:');
@@ -196,8 +207,18 @@
     b.onclick = () => send('set', { m });
     $('presets').append(b);
   });
+  // quick add: +5 … +60 minutes (same as the Stream Deck "Add time" keys)
+  [5, 10, 15, 30, 45, 60].forEach((m) => {
+    const b = document.createElement('button');
+    b.className = 'add';
+    b.textContent = '+' + m;
+    b.title = `Add ${m} minutes`;
+    b.onclick = () => send('add', { m });
+    $('quickAdd').append(b);
+  });
   ['Wrap up', '5 minutes left', 'Speak up', 'Slow down', 'Q&A now'].forEach((t) => {
     const b = document.createElement('button');
+    b.className = 'small';
     b.textContent = t;
     b.onclick = () => send('message', { text: t });
     $('quickMsgs').append(b);
@@ -213,9 +234,10 @@
   $('warnInput').onchange = () => send('settings', { warn: $('warnInput').value });
   $('bgInput').onchange = () => send('settings', { bg: $('bgInput').value });
   $('fgInput').onchange = () => send('settings', { fg: $('fgInput').value });
-  [['Black', '#000000'], ['Charcoal', '#1c1c1e'], ['Navy', '#0a1a3a'], ['Maroon', '#3a0a0a'], ['Chroma green', '#00b140'], ['Chroma blue', '#0047bb']].forEach(([n, c]) => {
+  [['Black', '#000000'], ['Charcoal', '#1c1c1e'], ['Navy', '#0a1a3a'], ['Maroon', '#3a0a0a'], ['Green', '#00b140'], ['Blue', '#0047bb']].forEach(([n, c]) => {
     const b = document.createElement('button');
     b.className = 'swatch';
+    b.title = c;
     b.innerHTML = `<i style="background:${c}"></i>${n}`;
     b.onclick = () => send('settings', { bg: c });
     $('bgPresets').append(b);
@@ -227,6 +249,7 @@
   $('clockSecInput').onchange = () => send('settings', { clockseconds: $('clockSecInput').checked });
   $('fpsInput').onchange = () => send('settings', { fps: $('fpsInput').value });
   $('overtimeInput').onchange = () => send('settings', { overtime: $('overtimeInput').checked });
+  $('barInput').onchange = () => send('settings', { bar: $('barInput').checked });
   $('openDisplay').onclick = () => Timer.openDisplay ? Timer.openDisplay() : window.open('/display', 'timerDisplay', 'width=1280,height=720');
 
   // keyboard shortcuts (also what Stream Deck "Hotkey" buttons send in the HTML version)
@@ -265,9 +288,10 @@
     ['Start', '/api/start'], ['Pause', '/api/pause'], ['Reset', '/api/reset'],
     ['Set 5 min', '/api/set?time=5:00'], ['Set 10 min & start', '/api/set?m=10&start=1'],
     ['+1 min', '/api/add?s=60'], ['−1 min', '/api/sub?s=60'], ['+30 s', '/api/add?s=30'],
+    ['+5 / +10 / +15 min', '/api/add?m=5'], ['+30 / +45 / +60 min', '/api/add?m=30'],
     ['Message', '/api/message?text=Wrap%20up'], ['Clear message', '/api/clearmessage'],
     ['Flash', '/api/flash'], ['Blackout toggle', '/api/blackout'], ['Current time on/off', '/api/clock'],
-    ['Current time: big', '/api/clock?on=1&style=big'], ['Current time: corner', '/api/clock?on=1&style=corner'], ['Current time: hide', '/api/clock?on=0'],
+    ['Current time: top centre', '/api/clock?on=1&style=top'], ['Current time: big', '/api/clock?on=1&style=big'], ['Current time: corner', '/api/clock?on=1&style=corner'], ['Current time: hide', '/api/clock?on=0'],
     ['Remaining (text)', '/api/remaining'],
   ];
   // ---- Stream Deck / Bitfocus Companion ----
@@ -298,7 +322,7 @@
   if (Timer.standalone) {
     $('companionSection').style.display = 'none';
     // HTML version: no URLs, Stream Deck uses Hotkey actions instead
-    $('apiTitle').textContent = 'Stream Deck buttons — use the "Hotkey" action with these keys';
+    $('apiTitle').textContent = 'Stream Deck keys (Hotkey action)';
     $('api').innerHTML = HOTKEYS.map(([, label, name]) => `<tr><td>${name}</td><td><span class="kbd">${label}</span></td></tr>`).join('') +
       '<tr><td>Note</td><td>Keys go to the focused window: click the display (or this window) once so it has focus.</td></tr>';
     $('keysLine').style.display = 'none';
@@ -308,6 +332,12 @@
   $('api').addEventListener('click', (e) => {
     if (e.target.tagName !== 'CODE') return;
     navigator.clipboard.writeText(e.target.textContent).then(() => toast('Copied'));
+  });
+  // remember which folded sections are open
+  document.querySelectorAll('details[id]').forEach((d) => {
+    const k = 'ctl.open.' + d.id;
+    try { if (localStorage.getItem(k) === '1') d.open = true; } catch (_) {}
+    d.addEventListener('toggle', () => { try { localStorage.setItem(k, d.open ? '1' : '0'); } catch (_) {} });
   });
   function toast(t) { $('toast').textContent = t; $('toast').style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').style.opacity = 0, 1400); }
 
@@ -321,7 +351,8 @@
       $('warnInput').value = Timer.fmt(s.warnAtSec * 1000, true, false);
       $('fpsInput').value = String(s.fps);
       $('framesInput').checked = !!s.showFrames;
-      $('clockStyleInput').value = s.clockStyle || 'big';
+      $('clockStyleInput').value = s.clockStyle || 'top';
+      $('barInput').checked = !!s.showBar;
       $('bgInput').value = s.bg || '#000000';
       $('fgInput').value = s.fg || '#f5f5f2';
       $('overtimeInput').checked = s.overtime;

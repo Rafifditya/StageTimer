@@ -38,6 +38,10 @@
 
    Otherwise: menu  Display -> "Show display on screen 2"
 
+   Current time: control panel -> Clock (shown top centre).
+   More options under "Display settings" (style, 24h, colours,
+   progress bar at the bottom - off by default).
+
 
 3) CONNECT THE STREAM DECK  (with or without Bitfocus Companion)
 
@@ -76,6 +80,7 @@
 
    Common URLs:
    Start / Pause .... http://127.0.0.1:7070/api/toggle
+   +5 ... +60 min ... http://127.0.0.1:7070/api/add?m=5  (m=10, 15, 30, 45, 60)
    Reset ............ http://127.0.0.1:7070/api/reset
    +1 minute ........ http://127.0.0.1:7070/api/add?s=60
    -1 minute ........ http://127.0.0.1:7070/api/sub?s=60

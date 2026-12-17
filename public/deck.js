@@ -64,6 +64,13 @@
     if (isFinite(sec) && sec % 60 === 0 && sec > 0) return { big: String(sec / 60), sub: 'MIN' };
     return { big: String(time), sub: '' };
   }
+  // 300 s → { big: '+5', sub: 'MIN' }, 10 s → { big: '+10', sub: 'SEC' }
+  function amountBig(sign, s) {
+    s = Math.abs(Number(s) || 60);
+    if (s % 60 === 0) return { big: sign + s / 60, sub: 'MIN' };
+    if (s < 60) return { big: sign + s, sub: 'SEC' };
+    return { big: sign + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), sub: 'MIN' };
+  }
   const q = encodeURIComponent;
 
   // every action a key can have
@@ -83,13 +90,13 @@
       name: 'Add time',
       params: [{ key: 's', label: 'Seconds', type: 'number', def: 60 }],
       path: (p) => `/api/add?s=${Number(p.s) || 60}`,
-      icon: (p) => ({ label: '+' + durLabel(p.s), color: C.green, glyph: 'plus' }),
+      icon: (p) => ({ label: 'ADD', color: C.green, ...amountBig('+', p.s) }),
     },
     sub: {
       name: 'Remove time',
       params: [{ key: 's', label: 'Seconds', type: 'number', def: 60 }],
       path: (p) => `/api/sub?s=${Number(p.s) || 60}`,
-      icon: (p) => ({ label: '−' + durLabel(p.s), color: C.amber, glyph: 'minus' }),
+      icon: (p) => ({ label: 'REMOVE', color: C.amber, ...amountBig('−', p.s) }),
     },
     remaining: {
       name: 'Show remaining time (live)',
@@ -116,10 +123,12 @@
   };
 
   const k = (action, params = {}) => ({ action, params });
+  const add = (min) => k('add', { s: min * 60 });
+  // quick add: +5 +10 +15 +30 +45 +60 minutes
   const LAYOUT_15 = [
     k('toggle'), k('reset'), k('sub', { s: 60 }), k('add', { s: 60 }), k('remaining'),
-    k('set', { time: '00:05:00' }), k('set', { time: '00:10:00' }), k('set', { time: '00:15:00' }), k('set', { time: '00:30:00' }), k('set', { time: '01:00:00' }),
-    k('message', { text: 'Wrap up' }), k('clearmessage'), k('flash'), k('blackout'), k('clock'),
+    add(5), add(10), add(15), add(30), add(45),
+    add(60), k('message', { text: 'Wrap up' }), k('clearmessage'), k('flash'), k('blackout'),
   ];
   const SIZES = {
     6: { name: 'Stream Deck Mini (6 keys)', cols: 3, rows: 2 },
@@ -129,12 +138,12 @@
   };
   const LAYOUTS = {
     6: [k('toggle'), k('reset'), k('remaining'), k('sub', { s: 60 }), k('add', { s: 60 }), k('set', { time: '00:10:00' })],
-    8: [k('toggle'), k('reset'), k('sub', { s: 60 }), k('add', { s: 60 }), k('set', { time: '00:05:00' }), k('set', { time: '00:10:00' }), k('set', { time: '00:15:00' }), k('remaining')],
+    8: [k('toggle'), k('reset'), k('remaining'), k('clearmessage'), add(5), add(10), add(15), add(30)],
     15: LAYOUT_15,
     32: [
       ...LAYOUT_15,
-      k('start'), k('pause'), k('sub', { s: 10 }), k('add', { s: 10 }), k('set', { time: '00:01:00' }), k('set', { time: '00:03:00' }), k('set', { time: '00:20:00' }), k('set', { time: '00:45:00' }),
-      k('message', { text: 'Slow down' }), k('message', { text: 'Speak up' }), k('message', { text: 'Q&A now' }), k('bg', { color: '#000000' }), k('bg', { color: '#00b140' }), k('add', { s: 300 }), k('none'), k('none'), k('none'),
+      k('start'), k('pause'), k('sub', { s: 10 }), k('add', { s: 10 }), k('clock'), k('message', { text: 'Slow down' }), k('message', { text: 'Speak up' }), k('message', { text: 'Q&A now' }),
+      k('set', { time: '00:05:00' }), k('set', { time: '00:10:00' }), k('set', { time: '00:15:00' }), k('set', { time: '00:30:00' }), k('set', { time: '00:45:00' }), k('set', { time: '01:00:00' }), k('bg', { color: '#000000' }), k('bg', { color: '#00b140' }), k('none'),
     ],
   };
 

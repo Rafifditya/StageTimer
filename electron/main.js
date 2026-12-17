@@ -144,9 +144,9 @@ function externalDisplay() {
 
 function openControl() {
   controlWin = new BrowserWindow({
-    width: 1100,
-    height: 860,
-    minWidth: 520,
+    width: 500,
+    height: 800,
+    minWidth: 380,
     title: 'Stage Timer — Control',
     backgroundColor: '#111214',
     webPreferences: { contextIsolation: true },
