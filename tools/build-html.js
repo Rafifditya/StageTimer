@@ -14,7 +14,9 @@ const TAG = '<script src="/timer.js"></script>';
 function page(file, shim) {
   const html = read(file);
   if (!html.includes(TAG)) throw new Error(`${file}: missing ${TAG}`);
-  return html.replace(TAG, () => inline(engine) + '\n' + inline(read(shim)));
+  return html.replace(TAG, () => inline(engine) + '\n' + inline(read(shim)))
+    .replace('<script src="/chime.js"></script>', () => inline(read('public/chime.js')))
+    .replace('<script src="/qr.js"></script>', () => inline(read('public/qr.js')));
 }
 
 const pages = {

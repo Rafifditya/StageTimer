@@ -205,6 +205,7 @@ function openControl() {
   controlWin.webContents.setWindowOpenHandler(({ url }) => {
     if (url.includes('/display')) openDisplay();
     else if (url.includes('/streamdeck')) openDeckSetup();
+    else if (url.includes('/operator')) openOperator();
     else shell.openExternal(url);
     return { action: 'deny' };
   });
@@ -212,6 +213,18 @@ function openControl() {
     controlWin = null;
     app.quit();
   });
+}
+
+let operatorWin;
+function openOperator() {
+  if (operatorWin && !operatorWin.isDestroyed()) { operatorWin.focus(); return; }
+  operatorWin = new BrowserWindow({
+    width: 1280, height: 800, minWidth: 420, title: 'Stage Timer — Operator', backgroundColor: '#0d0e10',
+    webPreferences: { contextIsolation: true },
+  });
+  operatorWin.loadURL(`${base}/operator`);
+  operatorWin.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  operatorWin.on('closed', () => { operatorWin = null; });
 }
 
 let deckWin;
@@ -280,13 +293,15 @@ function buildMenu() {
         { type: 'separator' },
         { label: 'Toggle fullscreen', accelerator: 'CmdOrCtrl+Shift+F', enabled: !!hasDisplay, click: () => displayWin.setFullScreen(!displayWin.isFullScreen()) },
         { label: 'Close display', enabled: !!hasDisplay, click: () => displayWin.close() },
+        { type: 'separator' },
+        { label: 'Operator view', accelerator: 'CmdOrCtrl+Shift+O', click: openOperator },
       ],
     },
     {
       label: 'Network',
       submenu: [
         {
-          label: 'Allow control from other computers (Companion on another PC)',
+          label: 'Allow control from other computers and phones (Companion on another PC, phone remote)',
           type: 'checkbox',
           checked: !!config.allowNetwork,
           click: async (item) => {
@@ -296,7 +311,7 @@ function buildMenu() {
               defaultId: 0,
               message: item.checked ? 'Allow other computers on this network to control the timer?' : 'Only allow this computer to control the timer?',
               detail: item.checked
-                ? 'Use this when Bitfocus Companion or the Stream Deck runs on a different computer. Anyone on the same network can then control the timer. The app restarts to apply this.'
+                ? 'Use this for the phone remote, or when Bitfocus Companion or the Stream Deck runs on a different computer. Set a PIN in the control panel (Operator view & phone remote) so only your team can control the timer. The app restarts to apply this.'
                 : 'The app restarts to apply this.',
             });
             if (r.response !== 0) { buildMenu(); return; }

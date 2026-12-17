@@ -26,6 +26,9 @@
 - **Current time and date** on top, or as a big clock, or in a corner
 - **Messages to the speaker** (“Wrap up”, “5 minutes left”…), **flash**, and **blackout**
 - **Run sheet**: type your event's segments once, then step through them with **Next** (control panel, Stream Deck or URL); the display shows what's next
+- **Auto-advance** to the next segment at 00:00, and a **chime** for the operator (never on the stage screen)
+- **Operator view**: current / next segment, **ahead or behind schedule**, expected end of the event
+- **Phone remote**: scan a QR code and control everything from your phone over Wi-Fi, protected by a PIN
 - **Quick add** +5 / +10 / +15 / +30 / +45 / +60 min and preset times
 - **Stream Deck plugin** with live keys, **Bitfocus Companion** support, or plain HTTP URLs
 - Any background / text colour (chroma green for video works)
@@ -84,8 +87,36 @@ Plan the whole event once, then press **Next** between talks.
 3. The display shows **NEXT  Q&A 10:00** under the countdown (turn off with *Show “Next” on display*).
    Tick *Start timer on Next* to start counting as soon as a segment loads.
 
+Tick **Auto-advance at 00:00** to roll into the next segment by itself (exactly on time).
+
 On the Stream Deck, use **Run sheet: next segment** (the key shows the name of the segment it will load),
 **previous segment**, or **go to segment #**.
+
+## 🖥 Operator view
+
+**Display → Operator view** (or control panel → *Operator view & phone remote*) opens a screen for the person running the show:
+big countdown, current and next segment, what's on stage (message, blackout), quick buttons, and the run sheet with expected start times.
+The bar at the top shows when the event started, the planned and expected end, and **ON TIME / 4:00 BEHIND / 2:30 AHEAD**.
+
+<div align="center"><img src="docs/operator.png" width="760" alt="Operator view"></div>
+
+**Chime**: in *Display settings → Timing*, tick *Chime at 00:00* and/or *Chime at amber*. It sounds on the control panel,
+operator view and phone remote, never on the stage display; *Mute here* silences one screen.
+
+## 📱 Phone remote
+
+1. In the app menu turn on **Network → Allow control from other computers and phones**.
+2. Control panel → **Operator view & phone remote**: set a **PIN**.
+3. **Scan the QR code** shown there with the phone camera (same Wi-Fi). It opens the remote and unlocks it with the PIN in one go.
+   Or type the address (e.g. `http://192.168.1.20:7070/remote`) and enter the PIN.
+4. Start / pause, Next / Prev, add time, messages, blackout, and a chime when time is up.
+
+The QR code contains the PIN, so only show it to your team. (The PIN is after the `#` in the link: it is never sent over the network as part of the address, and the phone hides it from the address bar.)
+
+<div align="center"><img src="docs/remote.png" width="260" alt="Phone remote"></div>
+
+The PIN is needed by every phone and other computer (also Companion or a Stream Deck on another PC: put it in the plugin's *PIN* field,
+or add `&pin=1234` / the `X-Stage-Pin` header to URLs). This computer never needs it.
 
 ## 🎛 Stream Deck
 
@@ -138,7 +169,8 @@ Works with Companion, BarRaider's *API Ticker* / *Web Requests* Stream Deck plug
 | Run sheet: next / previous segment | `http://127.0.0.1:7070/api/next` / `.../api/prev` (add `?start=1` to start it) |
 | Run sheet: go to segment 3 | `http://127.0.0.1:7070/api/cue?n=3` |
 | Run sheet: replace the list | `http://127.0.0.1:7070/api/cues?list=Opening%205:00\|Keynote%2030` (segments separated by `\|`) |
-| Run sheet options | `/api/settings?cuestart=1` start on Next · `/api/settings?shownext=0` hide “Next” on the display |
+| Run sheet options | `/api/settings?cuestart=1` start on Next · `?autonext=1` auto-advance at 00:00 · `?shownext=0` hide “Next” on the display |
+| Chime on operator screens | `/api/settings?chimezero=1` at 00:00 · `?chimewarn=1` at amber |
 | Remaining time as text | `http://127.0.0.1:7070/api/remaining` |
 
 `/api/remaining` returns plain text like `00:04:59` — point the API Ticker plugin's

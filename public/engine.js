@@ -31,6 +31,12 @@
     cue: -1, // index of the loaded segment (-1 = none)
     cueAutoStart: false, // start the timer when a segment is loaded
     showNext: true, // show "Next: …" on the display
+    cueAutoNext: false, // at 00:00, load and start the next segment by itself
+    runStartedAt: null, // when the run sheet started (for "ahead / behind schedule")
+    chimeZero: false, // chime on the operator screens at 00:00
+    chimeWarn: false, // chime when the timer turns amber
+    zeroSeq: 0, warnSeq: 0, // count up each time the timer reaches 00:00 / turns amber (clients chime on change)
+    pin: '', // PIN asked from phones / other computers for control ('' = none). Never sent to clients.
   };
 
   function create(saved) {
@@ -111,6 +117,7 @@
       i = Math.max(0, Math.min(state.cues.length - 1, i));
       const c = state.cues[i];
       state.cue = i;
+      if (i === 0) state.runStartedAt = null; // back to the top: the schedule starts again
       state.durationMs = c.ms;
       state.title = c.title;
       actions.reset();
@@ -133,6 +140,11 @@
         if (state.running) return;
         state.endAt = Date.now() + state.remainingMs;
         state.running = true;
+        // first start of the run sheet: the schedule begins now (as if on time up to this segment)
+        if (state.cue >= 0 && state.runStartedAt == null) {
+          const before = state.cues.slice(0, state.cue).reduce((a, c) => a + c.ms, 0);
+          state.runStartedAt = Date.now() - before - Math.max(0, state.durationMs - state.remainingMs);
+        }
       },
       pause() {
         if (!state.running) return;
@@ -172,6 +184,7 @@
         else list = parseCues(q.list ?? q.text ?? '');
         state.cues = list;
         if (state.cue >= list.length) state.cue = -1;
+        state.runStartedAt = null;
       },
       // go to segment n (1 = first); start=1 / start=0 overrides "start on load"
       cue(q) {
@@ -202,6 +215,14 @@
         }
         if (q.cuestart != null) state.cueAutoStart = boolArg(q.cuestart, state.cueAutoStart);
         if (q.shownext != null) state.showNext = boolArg(q.shownext, state.showNext);
+        if (q.autonext != null) state.cueAutoNext = boolArg(q.autonext, state.cueAutoNext);
+        if (q.chimezero != null) state.chimeZero = boolArg(q.chimezero, state.chimeZero);
+        if (q.chimewarn != null) state.chimeWarn = boolArg(q.chimewarn, state.chimeWarn);
+        if (q.pin != null) {
+          const pin = String(q.pin).trim();
+          if (pin && !/^\d{4,8}$/.test(pin)) throw new Error('the PIN must be 4 to 8 digits (empty = no PIN)');
+          state.pin = pin;
+        }
         if (q.frames != null) state.showFrames = boolArg(q.frames, state.showFrames);
         if (q.fps != null) { const f = Math.round(Number(q.fps)); if (f >= 1 && f <= 120) state.fps = f; }
       },
@@ -217,14 +238,39 @@
         throw err;
       }
       fn(q);
+      lastMs = remaining(); // a change by hand is not a "crossing" for tick()
       return { ok: true, action: name, remaining: fmt(remaining()), running: state.running };
+    }
+
+    // call often (a few times a second): notices 00:00 and amber, and auto-advances the run sheet.
+    // Returns true when the state changed (send it to the clients).
+    let lastMs = remaining();
+    function tick() {
+      const ms = remaining();
+      let changed = false;
+      if (state.running) {
+        const warn = state.warnAtSec * 1000;
+        if (lastMs > warn && ms <= warn && ms > 0) { state.warnSeq++; changed = true; }
+        if (lastMs > 0 && ms <= 0) {
+          state.zeroSeq++;
+          changed = true;
+          if (state.cueAutoNext && state.cue >= 0 && state.cue < state.cues.length - 1) {
+            const late = -ms; // keep the schedule exact even if we notice a moment late
+            loadCue(state.cue + 1, { start: 1 });
+            state.endAt -= late;
+          }
+        }
+      }
+      lastMs = remaining();
+      return changed;
     }
 
     function snapshot() {
       const ms = remaining();
       // display: ready-made HH:MM:SS text and phase for simple clients (Stream Deck plugin)
       const next = state.cues[state.cue + 1] || null;
-      return { ...state, remainingMs: ms, serverNow: Date.now(), display: fmt(ms, false), phase: phase(ms),
+      const { pin, ...pub } = state; // the PIN stays on the server
+      return { ...pub, hasPin: !!pin, remainingMs: ms, serverNow: Date.now(), display: fmt(ms, false), phase: phase(ms),
         cueTitle: state.cue >= 0 && state.cues[state.cue] ? state.cues[state.cue].title : '',
         nextTitle: next ? next.title : '', nextMs: next ? next.ms : null };
     }
@@ -245,7 +291,7 @@
       return 'ok';
     }
 
-    return { state, remaining, parseTime, fmt, phase, apply, snapshot, persist, actionNames: Object.keys(actions) };
+    return { state, remaining, parseTime, fmt, phase, apply, tick, snapshot, persist, actionNames: Object.keys(actions) };
   }
 
   // accepts 00ff00, #00ff00 or 0f0 (leave out the # in Stream Deck URLs, or write %23)

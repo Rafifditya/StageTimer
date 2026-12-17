@@ -158,6 +158,7 @@
     </div>
     <div class="row" style="margin-top:6px">
       <label><input type="checkbox" id="rsAuto"> Start timer on Next</label>
+      <label title="When a segment reaches 00:00, the next one loads and starts by itself"><input type="checkbox" id="rsAutoNext"> Auto-advance at 00:00</label>
       <label><input type="checkbox" id="rsShowNext"> Show “Next” on display</label>
     </div>
   </section>
@@ -205,11 +206,43 @@
       <label><input type="checkbox" id="hoursInput"> Always show hours</label>
     </div>
     <div class="row">
+      <label title="Plays on the control panel, operator view and phone — not on the stage display"><input type="checkbox" id="chimeZeroInput"> Chime at 00:00</label>
+      <label><input type="checkbox" id="chimeWarnInput"> Chime at amber</label>
+      <label title="Only this screen"><input type="checkbox" id="chimeMuteInput"> Mute here</label>
+      <button type="button" class="small" id="chimeTest">Test</button>
+    </div>
+    <div class="row">
       <label><input type="checkbox" id="framesInput"> Show frames</label>
       <label>FPS <select id="fpsInput">
         <option>24</option><option>25</option><option>30</option><option>50</option><option>60</option>
       </select></label>
     </div>
+  </details>
+
+  <details id="operatorSection">
+    <summary>Operator view &amp; phone remote</summary>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <button id="openOperator">Open operator view</button>
+      <button id="openRemote">Open phone remote here</button>
+    </div>
+    <p class="muted" style="margin:6px 0">Operator view: countdown, current and next segment, ahead / behind schedule and planned end — for a second operator screen.</p>
+    <table>
+      <tr><td>Phone</td><td>
+        <div id="qrBox" hidden style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-bottom:6px">
+          <div id="qr" style="background:#fff;border-radius:8px;padding:4px;line-height:0;width:172px"></div>
+          <div class="muted" style="flex:1;min-width:150px">Scan with the phone camera: it opens the remote<span id="qrPinNote"></span>.<br><br>
+            <select id="qrAddr" style="max-width:100%"></select></div>
+        </div>
+        <div id="remoteUrls"></div>
+      </td></tr>
+      <tr><td>PIN</td><td>
+        <form class="row" id="pinForm" style="margin:0">
+          <input type="text" id="pinInput" inputmode="numeric" placeholder="4–8 digits (empty = no PIN)" autocomplete="off">
+          <button type="submit" class="small">Save</button>
+        </form>
+        <div class="muted" style="margin-top:4px">Phones and other computers must enter it to control the timer. This computer never needs it.</div>
+      </td></tr>
+    </table>
   </details>
 
   <details id="companionSection">
@@ -242,6 +275,8 @@
 </div>
 <div id="toast"></div>
 <script src="/timer.js"></script>
+<script src="/chime.js"></script>
+<script src="/qr.js"></script>
 <script>
   const ORIGIN = location.origin.replace('//localhost:', '//127.0.0.1:');
   const $ = (id) => document.getElementById(id);
@@ -289,6 +324,14 @@
     b.onclick = () => send('settings', { bg: c });
     $('bgPresets').append(b);
   });
+  $('chimeZeroInput').onchange = () => send('settings', { chimezero: $('chimeZeroInput').checked });
+  $('chimeWarnInput').onchange = () => send('settings', { chimewarn: $('chimeWarnInput').checked });
+  $('chimeMuteInput').checked = Chime.muted();
+  $('chimeMuteInput').onchange = () => Chime.setMuted($('chimeMuteInput').checked);
+  $('chimeTest').onclick = () => Chime.play('zero');
+  $('openOperator').onclick = () => window.open('/operator', 'timerOperator', 'width=1280,height=800');
+  $('openRemote').onclick = () => window.open('/remote', 'timerRemote', 'width=420,height=820');
+  $('pinForm').onsubmit = (e) => { e.preventDefault(); send('settings', { pin: $('pinInput').value.trim() }).then((r) => toast(r.ok ? ($('pinInput').value.trim() ? 'PIN saved' : 'PIN removed') : r.error)); };
   $('framesInput').onchange = () => send('settings', { frames: $('framesInput').checked });
   $('clockShowInput').onchange = () => send('clock', { on: $('clockShowInput').checked });
   $('clockStyleInput').onchange = () => send('settings', { clockstyle: $('clockStyleInput').value });
@@ -342,16 +385,43 @@
     ['Message', '/api/message?text=Wrap%20up'], ['Clear message', '/api/clearmessage'],
     ['Flash', '/api/flash'], ['Blackout toggle', '/api/blackout'], ['Current time on/off', '/api/clock'],
     ['Current time: top centre', '/api/clock?on=1&style=top'], ['Current time: big', '/api/clock?on=1&style=big'], ['Current time: corner', '/api/clock?on=1&style=corner'], ['Current time: hide', '/api/clock?on=0'],
+    ['Operator view (page)', '/operator'], ['Phone remote (page)', '/remote'],
     ['Run sheet: next segment', '/api/next'], ['Run sheet: previous', '/api/prev'], ['Run sheet: go to segment 3', '/api/cue?n=3'],
     ['Next segment and start', '/api/next?start=1'],
     ['Remaining (text)', '/api/remaining'],
   ];
+  // ---- phone remote: address + QR code (the PIN rides along after #, so the phone connects in one scan) ----
+  let qrKey = '';
+  function renderPhone(info) {
+    const urls = info.network ? info.urls : [];
+    $('qrBox').hidden = !urls.length;
+    $('qrBox').style.display = urls.length ? 'flex' : 'none';
+    // several network addresses (Wi-Fi + cable): let the operator pick the one the phone is on
+    const sel = $('qrAddr');
+    if (sel.dataset.k !== urls.join()) {
+      sel.dataset.k = urls.join();
+      sel.innerHTML = urls.map((u) => `<option>${u}</option>`).join('');
+      sel.hidden = urls.length < 2;
+    }
+    const link = urls.length ? `${sel.value || urls[0]}/remote` + (info.pin ? `#pin=${info.pin}` : '') : '';
+    if (link !== qrKey) {
+      qrKey = link;
+      $('qr').innerHTML = link ? QR.svg(link, { px: 4 }).replace(/width="\d+" height="\d+"/, 'width="164" height="164"') : '';
+    }
+    $('qrPinNote').textContent = info.pin ? ' and unlocks it with the PIN — only show it to your team' : '';
+    $('remoteUrls').innerHTML = urls.length
+      ? urls.map((u) => `<code>${u}/remote</code>`).join('<br>') + '<br><span class="muted">Or type the address on a phone on the same Wi-Fi.' + (info.pin ? '' : ' <b style="color:var(--warn)">Set a PIN</b> so nobody else on the network can control the timer.') + '</span>'
+      : '<span class="muted">Turn on <b>Network → Allow control from other computers and phones</b> in the app menu (or <code>HOST=0.0.0.0 npm start</code>), then the QR code and address appear here.</span>';
+  }
+  $('qrAddr').onchange = () => { qrKey = ''; refreshInfo(); };
+
   // ---- run sheet ----
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const showErr = (r) => { if (r && !r.ok) toast(r.error); return r; };
   $('rsNext').onclick = () => send('next').then(showErr);
   $('rsPrev').onclick = () => send('prev').then(showErr);
   $('rsAuto').onchange = () => send('settings', { cuestart: $('rsAuto').checked });
+  $('rsAutoNext').onchange = () => send('settings', { autonext: $('rsAutoNext').checked });
   $('rsShowNext').onchange = () => send('settings', { shownext: $('rsShowNext').checked });
   $('rsList').onclick = (e) => { const li = e.target.closest('li'); if (li) send('cue', { n: +li.dataset.n }).then(showErr); };
   function rsEditing(on) {
@@ -371,6 +441,7 @@
     const cues = s.cues || [];
     $('rsAuto').checked = !!s.cueAutoStart;
     $('rsShowNext').checked = s.showNext !== false;
+    $('rsAutoNext').checked = !!s.cueAutoNext;
     $('rsPrev').disabled = s.cue <= 0;
     $('rsNext').disabled = !cues.length || s.cue >= cues.length - 1;
     $('rsNext').textContent = s.cue === -1 && cues.length ? 'Start ▶' : 'Next ▶';
@@ -404,6 +475,8 @@
           ? '<br><span style="color:var(--mute)">Other computers on this network can reach the timer (use the IP address in Companion on another PC).</span>'
           : '<br><span style="color:var(--mute)">Only this computer can reach the timer. If Companion runs on another PC, turn on <b>Network → Allow control from other computers</b> in the app menu.</span>');
       showUpdate(info.update);
+      if (document.activeElement !== $('pinInput')) $('pinInput').value = info.pin || '';
+      renderPhone(info);
       const c = info.companion;
       if (document.activeElement !== $('companionInput')) $('companionInput').value = c.url || '';
       $('companionStatus').innerHTML = !c.url ? 'Off — buttons still work, they just won\'t show the live time.'
@@ -446,6 +519,7 @@
 
   if (Timer.standalone) {
     $('companionSection').style.display = 'none';
+    $('operatorSection').style.display = 'none';
     // HTML version: no URLs, Stream Deck uses Hotkey actions instead
     $('apiTitle').textContent = 'Stream Deck keys (Hotkey action)';
     $('api').innerHTML = HOTKEYS.map(([, label, name]) => `<tr><td>${name}</td><td><span class="kbd">${label}</span></td></tr>`).join('') +
@@ -482,6 +556,8 @@
       $('bgInput').value = s.bg || '#000000';
       $('fgInput').value = s.fg || '#f5f5f2';
       $('overtimeInput').checked = s.overtime;
+      $('chimeZeroInput').checked = !!s.chimeZero;
+      $('chimeWarnInput').checked = !!s.chimeWarn;
       fieldsFilled = true;
     }
     renderRunSheet(s);
@@ -513,6 +589,7 @@
     }
     requestAnimationFrame(tick);
   }
+  Chime.watch(Timer);
   Timer.connect();
   tick();
 </script>

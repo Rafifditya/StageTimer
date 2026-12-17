@@ -6,6 +6,7 @@ const DEFAULT_TIMER = 'http://127.0.0.1:7070';
 
 let ws, pluginUUID;
 let timerUrl = DEFAULT_TIMER;
+let timerPin = ''; // only needed when the timer is on another computer and has a PIN
 const keys = new Map(); // context → { action, settings, lastImage }
 
 function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
@@ -60,7 +61,7 @@ async function press(context) {
   if (!k) return;
   const path = Deck.keyPath({ action: k.action === 'remaining' ? 'toggle' : k.action, params: k.settings });
   try {
-    const r = await fetch(timerUrl + path, { method: 'POST', signal: AbortSignal.timeout(2000) });
+    const r = await fetch(timerUrl + path, { method: 'POST', headers: { 'X-Stage-Pin': timerPin }, signal: AbortSignal.timeout(2000) });
     if (!r.ok) throw new Error(String(r.status));
     if (k.action !== 'remaining') send({ event: 'showOk', context });
     pollSoon();
@@ -129,14 +130,17 @@ function connectElgatoStreamDeckSocket(port, uuid, registerEvent) {
       }
       case 'didReceiveGlobalSettings':
         timerUrl = cleanTimerUrl(m.payload.settings && m.payload.settings.timerUrl);
+        timerPin = String((m.payload.settings && m.payload.settings.pin) || '');
         pollSoon();
         break;
       case 'keyDown':
         press(ctx);
         break;
       case 'sendToPlugin': // property inspector asks: can you reach the timer?
-        fetch(timerUrl + '/api/state', { signal: AbortSignal.timeout(1500) })
-          .then((r) => r.json()).then((st) => ({ ok: true, display: st.display }))
+        Promise.all([
+          fetch(timerUrl + '/api/state', { signal: AbortSignal.timeout(1500) }).then((r) => r.json()),
+          fetch(timerUrl + '/api/info', { headers: { 'X-Stage-Pin': timerPin }, signal: AbortSignal.timeout(1500) }).then((r) => r.json()).catch(() => ({ pinOk: true })),
+        ]).then(([st, info]) => (info.pinOk === false ? { ok: false, pin: true } : { ok: true, display: st.display }))
           .catch(() => ({ ok: false }))
           .then((payload) => send({ event: 'sendToPropertyInspector', action: m.action, context: ctx, payload: { ...payload, timerUrl } }));
         break;

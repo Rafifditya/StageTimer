@@ -19,7 +19,8 @@
 <div id="params"></div>
 <hr>
 <div class="row"><span>Timer address</span><input type="text" id="timerUrl" placeholder="http://127.0.0.1:7070"></div>
-<div class="note">Leave empty when Stage Timer runs on this computer.</div>
+<div class="row"><span>PIN</span><input type="password" id="timerPin" inputmode="numeric" placeholder="only for another computer"></div>
+<div class="note">Leave both empty when Stage Timer runs on this computer.</div>
 <div class="row"><span></span><button id="check">Check connection</button><span id="status"></span></div>
 
 <script src="deck.js"></script>
@@ -57,6 +58,11 @@
     send({ event: 'setGlobalSettings', context: uuid, payload: global });
     setTimeout(check, 300);
   });
+  $('timerPin').addEventListener('change', () => {
+    global = { ...global, pin: $('timerPin').value.trim() };
+    send({ event: 'setGlobalSettings', context: uuid, payload: global });
+    setTimeout(check, 300);
+  });
   function check() {
     $('status').textContent = 'checking…';
     $('status').className = '';
@@ -83,10 +89,11 @@
       if (m.event === 'didReceiveGlobalSettings') {
         global = m.payload.settings || {};
         if (document.activeElement !== $('timerUrl')) $('timerUrl').value = global.timerUrl || '';
+        if (document.activeElement !== $('timerPin')) $('timerPin').value = global.pin || '';
       } else if (m.event === 'sendToPropertyInspector') {
         const r = m.payload;
         $('status').className = r.ok ? 'ok' : 'bad';
-        $('status').textContent = r.ok ? `● connected (${r.display})` : `● cannot reach ${r.timerUrl} — is Stage Timer open?`;
+        $('status').textContent = r.ok ? `● connected (${r.display})` : r.pin ? '● wrong or missing PIN' : `● cannot reach ${r.timerUrl} — is Stage Timer open?`;
       } else if (m.event === 'didReceiveSettings') {
         settings = m.payload.settings || {};
       }

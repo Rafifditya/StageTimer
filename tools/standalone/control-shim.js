@@ -45,7 +45,10 @@
 
   window.Timer = {
     standalone: true,
-    connect() { emit(); setInterval(emit, 2000); },
+    connect() {
+      emit(); setInterval(emit, 2000);
+      setInterval(() => { if (engine.tick()) { emit(); save(); } }, 100); // 00:00 / amber, run sheet auto-advance
+    },
     onState: (fn) => listeners.push(fn),
     get state() { return state; },
     get connected() { return true; },

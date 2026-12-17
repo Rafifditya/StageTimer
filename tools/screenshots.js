@@ -39,6 +39,8 @@ app.whenReady().then(async () => {
   await api('clearmessage'); await api('clock?on=1&style=top'); await api('set?time=12:34&start=1');
   await shot(`${base}/control`, 520, 1000, 'control.png');
   await shot(`${base}/streamdeck`, 1280, 860, 'streamdeck-setup.png');
+  await shot(`${base}/operator`, 1280, 760, 'operator.png');
+  await shot(`${base}/remote`, 390, 760, 'remote.png');
   await api('pause');
   fs.rmSync(stateFile, { force: true });
   app.exit(0);

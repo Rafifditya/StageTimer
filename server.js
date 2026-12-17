@@ -35,6 +35,14 @@ function start({
     for (const res of clients) res.write(data);
   }
   const keepAlive = setInterval(broadcast, 5000); // keep-alive + periodic resync
+  // 00:00 / amber events and run sheet auto-advance
+  const ticker = setInterval(() => { if (engine.tick()) { broadcast(); save(); } }, 100);
+
+  // ---------- who may control the timer ----------
+  // This computer always may. Phones / other computers need the PIN when one is set.
+  const isLocal = (req) => /^(127\.|::1$|::ffff:127\.)/.test(req.socket.remoteAddress || '');
+  const pinOf = (req, url) => String(req.headers['x-stage-pin'] || url.searchParams.get('pin') || '');
+  const allowed = (req, url) => isLocal(req) || !engine.state.pin || pinOf(req, url) === engine.state.pin;
 
   // ---------- Bitfocus Companion: push live values into custom variables ----------
   // Companion 3: POST <companion>/api/custom-variable/<name>/value  (variable must exist)
@@ -125,7 +133,7 @@ function start({
     const p = url.pathname.replace(/\/+$/, '') || '/';
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Cache-Control', 'no-store');
-    if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Methods': 'GET,POST', 'Access-Control-Allow-Headers': 'Content-Type' }); return res.end(); }
+    if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Methods': 'GET,POST', 'Access-Control-Allow-Headers': 'Content-Type, X-Stage-Pin' }); return res.end(); }
 
     if (p === '/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', Connection: 'keep-alive' });
@@ -147,6 +155,7 @@ function start({
     if (p === '/deck-config') {
       const file = path.join(path.dirname(stateFile), 'deck-config.json');
       if (req.method === 'POST' || req.method === 'PUT') {
+        if (!allowed(req, url)) return json(res, 401, { ok: false, error: 'PIN required', pin: true });
         const body = await readBody(req);
         if (!body || typeof body !== 'object' || !Array.isArray(body.keys)) return json(res, 400, { ok: false, error: 'expected { mode, size, keys: [] }' });
         fs.writeFile(file, JSON.stringify(body), () => {});
@@ -160,8 +169,11 @@ function start({
     }
     if (p === '/api/info') {
       const network = host === '0.0.0.0';
+      const local = isLocal(req);
       return json(res, 200, {
-        port, network,
+        port, network, local,
+        pin: local ? engine.state.pin : undefined, // only this computer sees the PIN
+        pinOk: allowed(req, url),
         urls: network ? lanAddresses().map((a) => `http://${a}:${port}`) : [],
         companion: { url: engine.state.companion, ok: companion.ok, error: companion.error },
         plugin: fs.existsSync(pluginFile),
@@ -170,6 +182,7 @@ function start({
     }
 
     if (p === '/app/install-update' && req.method === 'POST') {
+      if (!isLocal(req)) return json(res, 403, { ok: false, error: 'only on this computer' });
       if (!appInfo.installUpdate) return json(res, 404, { ok: false, error: 'no update ready' });
       json(res, 200, { ok: true });
       setTimeout(appInfo.installUpdate, 200);
@@ -183,7 +196,9 @@ function start({
       });
     }
     if (p.startsWith('/api/')) {
+      if (!allowed(req, url)) return json(res, 401, { ok: false, error: 'PIN required — enter the Stage Timer PIN', pin: true });
       const q = { ...Object.fromEntries(url.searchParams), ...(req.method === 'POST' ? await readBody(req) : {}) };
+      if (!isLocal(req)) delete q.pin; // pin= from a phone is the way in, not a new PIN (set it on this computer)
       let result;
       try {
         result = engine.apply(p.slice(5), q);
@@ -196,7 +211,8 @@ function start({
     }
 
     // static files
-    const file = p === '/' || p === '/control' ? '/control.html' : p === '/display' ? '/display.html' : p === '/streamdeck' ? '/streamdeck.html' : p;
+    const PAGES = { '/': '/control.html', '/control': '/control.html', '/display': '/display.html', '/streamdeck': '/streamdeck.html', '/operator': '/operator.html', '/remote': '/remote.html' };
+    const file = PAGES[p] || p;
     const full = path.normalize(path.join(publicDir, file));
     if (!full.startsWith(publicDir)) { res.writeHead(403); return res.end(); }
     fs.readFile(full, (err, buf) => {
@@ -213,6 +229,7 @@ function start({
 
   function stop() {
     clearInterval(keepAlive);
+    clearInterval(ticker);
     clearInterval(companionTimer);
     save();
     for (const res of clients) res.end();

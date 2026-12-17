@@ -54,9 +54,18 @@
     return 'ok';
   }
 
+  // PIN for phones / other computers (this computer never needs one); kept on the device
+  const PIN_KEY = 'stageTimer.pin';
+  const getPin = () => { try { return localStorage.getItem(PIN_KEY) || ''; } catch (_) { return ''; } };
+  const setPin = (p) => { try { localStorage.setItem(PIN_KEY, p || ''); } catch (_) {} };
+  const pinListeners = [];
+
   function send(action, params = {}) {
     const qs = new URLSearchParams(params).toString();
-    return fetch(`/api/${action}${qs ? '?' + qs : ''}`, { method: 'POST' }).then((r) => r.json());
+    return fetch(`/api/${action}${qs ? '?' + qs : ''}`, { method: 'POST', headers: { 'X-Stage-Pin': getPin() } })
+      .then((r) => r.json())
+      .then((r) => { if (r && r.pin) pinListeners.forEach((fn) => fn()); return r; })
+      .catch(() => ({ ok: false, error: 'Cannot reach the timer' }));
   }
 
   window.Timer = {
@@ -65,5 +74,6 @@
     get state() { return state; },
     get connected() { return connected; },
     serverNow, remaining, fmt, phase, send,
+    getPin, setPin, onPinNeeded: (fn) => pinListeners.push(fn),
   };
 })();
